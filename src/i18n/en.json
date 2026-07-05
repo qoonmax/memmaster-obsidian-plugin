@@ -151,6 +151,7 @@
     "testGenerationStarted": "Generating tests...",
     "testGenerationFailed": "Could not generate tests: {{message}}",
     "testsGenerated": "Generated tests: {{count}}",
+    "noNewTestsNeeded": "No new tests generated: existing tests are sufficient",
     "testUpdated": "Updated test: next review on {{date}}",
     "testDeleted": "Test deleted",
     "testDeleteFailed": "Could not delete test: {{message}}"

@@ -151,6 +151,7 @@
     "testGenerationStarted": "Генерирую тесты...",
     "testGenerationFailed": "Не удалось сгенерировать тесты: {{message}}",
     "testsGenerated": "Сгенерировано тестов: {{count}}",
+    "noNewTestsNeeded": "Новые тесты не сгенерированы: существующих тестов достаточно",
     "testUpdated": "Тест обновлен: следующее прохождение {{date}}",
     "testDeleted": "Тест удален",
     "testDeleteFailed": "Не удалось удалить тест: {{message}}"

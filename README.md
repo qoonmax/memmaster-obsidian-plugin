@@ -42,7 +42,7 @@ When upgrading from the legacy stage-based scheduler to FSRS, MemMaster resets o
 
 ## AI Tests
 
-MemMaster can generate up to 3 multiple-choice tests from a source flashcard. Tests use OpenAI or DeepSeek, are saved as Markdown files in your vault, and include the question, answer options, correct answer, explanation, source card link, review time, and FSRS state.
+MemMaster can generate as many multiple-choice tests as the model decides are necessary for a source flashcard. Tests use OpenAI or DeepSeek, are saved as Markdown files in your vault, and include the question, answer options, correct answer, explanation, source card link, review time, and FSRS state.
 
 Generated tests appear in the Tests mode of the review list. Correct answers are scheduled as Good; wrong answers are scheduled as Again and return according to the FSRS schedule.
 
