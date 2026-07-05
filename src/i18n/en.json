@@ -41,6 +41,10 @@
       "name": "Enable tests",
       "desc": "Show test generation and the test review mode"
     },
+    "autoGenerateTestsOnFirstReview": {
+      "name": "Auto-generate tests on first review",
+      "desc": "When enabled, MemMaster automatically starts test generation when you press Again, Hard, Good, or Easy for a card that has not been reviewed yet."
+    },
     "testsFolderName": {
       "name": "Tests folder",
       "desc": "Folder where MemMaster will save generated tests",

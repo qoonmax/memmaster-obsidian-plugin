@@ -69,6 +69,26 @@ export function createButtonContainer(file: TFile, plugin: MemMasterPlugin, cont
 	const buttonContainer = createDiv({
 		cls: 'mm-estimation-card-buttons-container',
 	});
+	const difficultyButtons: HTMLButtonElement[] = [];
+	let isReviewSubmitting = false;
+
+	const submitReview = (rating: 'again' | 'hard' | 'good' | 'easy') => {
+		if (isReviewSubmitting) {
+			return;
+		}
+
+		isReviewSubmitting = true;
+		difficultyButtons.forEach((button) => {
+			button.disabled = true;
+		});
+
+		void updateCardMetadata(plugin, file, rating).finally(() => {
+			isReviewSubmitting = false;
+			difficultyButtons.forEach((button) => {
+				button.disabled = false;
+			});
+		});
+	};
 
 	const textButtonContainer = createEl('p', {
 		cls: 'mm-estimation-card-text',
@@ -86,7 +106,7 @@ export function createButtonContainer(file: TFile, plugin: MemMasterPlugin, cont
 	againButton.addEventListener('click', (e) => {
 		e.preventDefault();
 		e.stopPropagation(); // Prevent event bubbling
-		void updateCardMetadata(plugin, file, 'again');
+		submitReview('again');
 	});
 
 	const hardButton = createEl('button', {
@@ -96,7 +116,7 @@ export function createButtonContainer(file: TFile, plugin: MemMasterPlugin, cont
 	hardButton.addEventListener('click', (e) => {
 		e.preventDefault();
 		e.stopPropagation();
-		void updateCardMetadata(plugin, file, 'hard');
+		submitReview('hard');
 	});
 
 	const goodButton = createEl('button', {
@@ -106,7 +126,7 @@ export function createButtonContainer(file: TFile, plugin: MemMasterPlugin, cont
 	goodButton.addEventListener('click', (e) => {
 		e.preventDefault();
 		e.stopPropagation();
-		void updateCardMetadata(plugin, file, 'good');
+		submitReview('good');
 	});
 
 	const easyButton = createEl('button', {
@@ -116,8 +136,10 @@ export function createButtonContainer(file: TFile, plugin: MemMasterPlugin, cont
 	easyButton.addEventListener('click', (e) => {
 		e.preventDefault();
 		e.stopPropagation();
-		void updateCardMetadata(plugin, file, 'easy');
+		submitReview('easy');
 	});
+
+	difficultyButtons.push(againButton, hardButton, goodButton, easyButton);
 
 	buttonGroup.appendChild(againButton);
 	buttonGroup.appendChild(hardButton);

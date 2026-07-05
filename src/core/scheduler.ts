@@ -1,8 +1,9 @@
 import { TFile, Notice } from 'obsidian';
 import { Card, createEmptyCard, fsrs, Grade, Rating, State } from 'ts-fsrs';
-import MemMasterPlugin from '../main';
+import type MemMasterPlugin from '../main';
 import { PLUGIN_EVENTS } from './events';
 import { isFileInFolder } from './utils';
+import { generateTestsFromCard } from './test-generator';
 
 // Add this interface at the top of the file, after imports
 interface ParsedContent {
@@ -12,6 +13,10 @@ interface ParsedContent {
 
 type ReviewItemType = 'card' | 'test';
 type ReviewRating = 'again' | 'hard' | 'good' | 'easy';
+
+interface ReviewMetadataUpdateResult {
+    isFirstReview: boolean;
+}
 
 const FSRS_PARAMETERS = {
     enable_short_term: false,
@@ -37,6 +42,8 @@ const MEMMASTER_LEGACY_SCHEDULING_KEYS = [
     "memmaster-completed",
     "memmaster-completed-at",
 ];
+
+const autoTestGenerationInFlight = new Set<string>();
 
 // New function to extract and parse frontmatter
 function parseFrontmatter(content: string): ParsedContent {
@@ -189,7 +196,34 @@ function mapReviewRating(rating: ReviewRating): Grade {
     return Rating.Easy;
 }
 
-async function updateReviewMetadata(plugin: MemMasterPlugin, file: TFile, rating: ReviewRating, itemType: ReviewItemType) {
+function shouldAutoGenerateTests(plugin: MemMasterPlugin, isFirstReview: boolean): boolean {
+    return isFirstReview
+        && plugin.settings.testsEnabled
+        && plugin.settings.autoGenerateTestsOnFirstReview;
+}
+
+function startAutoTestGeneration(plugin: MemMasterPlugin, file: TFile): void {
+    if (autoTestGenerationInFlight.has(file.path)) {
+        return;
+    }
+
+    autoTestGenerationInFlight.add(file.path);
+
+    void (async () => {
+        try {
+            await generateTestsFromCard(plugin, file);
+        } finally {
+            autoTestGenerationInFlight.delete(file.path);
+        }
+    })();
+}
+
+async function updateReviewMetadata(
+    plugin: MemMasterPlugin,
+    file: TFile,
+    rating: ReviewRating,
+    itemType: ReviewItemType
+): Promise<ReviewMetadataUpdateResult> {
     const content = await plugin.app.vault.read(file);
 
     // Extract YAML frontmatter
@@ -197,7 +231,9 @@ async function updateReviewMetadata(plugin: MemMasterPlugin, file: TFile, rating
 
     const now = new Date();
     const scheduler = fsrs(FSRS_PARAMETERS);
-    const result = scheduler.next(getFsrsCard(metadata, now), now, mapReviewRating(rating));
+    const fsrsCard = getFsrsCard(metadata, now);
+    const isFirstReview = itemType === 'card' && fsrsCard.reps === 0;
+    const result = scheduler.next(fsrsCard, now, mapReviewRating(rating));
     writeFsrsCardMetadata(metadata, result.card);
 
     // Write back to file
@@ -209,10 +245,16 @@ async function updateReviewMetadata(plugin: MemMasterPlugin, file: TFile, rating
 
     // Refresh review list view
     plugin.events.trigger(itemType === 'test' ? PLUGIN_EVENTS.TEST_UPDATED : PLUGIN_EVENTS.CARD_UPDATED);
+
+    return { isFirstReview };
 }
 
 export async function updateCardMetadata(plugin: MemMasterPlugin, file: TFile, rating: ReviewRating) {
-    await updateReviewMetadata(plugin, file, rating, 'card');
+    const result = await updateReviewMetadata(plugin, file, rating, 'card');
+
+    if (shouldAutoGenerateTests(plugin, result.isFirstReview)) {
+        startAutoTestGeneration(plugin, file);
+    }
 }
 
 export async function updateTestMetadata(plugin: MemMasterPlugin, file: TFile, rating: Extract<ReviewRating, 'good' | 'again'>) {

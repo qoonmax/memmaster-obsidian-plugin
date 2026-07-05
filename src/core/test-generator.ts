@@ -1,5 +1,5 @@
 import { Notice, requestUrl, TFile, TFolder } from 'obsidian';
-import MemMasterPlugin from '../main';
+import type MemMasterPlugin from '../main';
 import { buildTestContent, getTestFilesForSourceCard, MemMasterTestData, TestOption } from './tests';
 
 const GENERATED_TEST_COUNT = 3;

@@ -8,6 +8,7 @@ interface MemMasterPluginSettings {
 	isBlurFlashcardText: boolean;
 	openInPreviewMode: boolean;
 	testsEnabled: boolean;
+	autoGenerateTestsOnFirstReview: boolean;
 	aiProvider: 'openai' | 'deepseek';
 	openaiApiKey: string;
 	openaiModel: string;
@@ -48,6 +49,7 @@ const DEFAULT_SETTINGS: MemMasterPluginSettings = {
 	isBlurFlashcardText: true,
 	openInPreviewMode: true,
 	testsEnabled: false,
+	autoGenerateTestsOnFirstReview: false,
 	aiProvider: 'openai',
 	openaiApiKey: '',
 	openaiModel: OPENAI_MODEL_OPTIONS[0],
@@ -69,6 +71,7 @@ async function loadSettings(plugin: Plugin): Promise<MemMasterPluginSettings> {
 		isBlurFlashcardText: data?.isBlurFlashcardText ?? DEFAULT_SETTINGS.isBlurFlashcardText,
 		openInPreviewMode: data?.openInPreviewMode ?? DEFAULT_SETTINGS.openInPreviewMode,
 		testsEnabled: data?.testsEnabled ?? DEFAULT_SETTINGS.testsEnabled,
+		autoGenerateTestsOnFirstReview: data?.autoGenerateTestsOnFirstReview ?? DEFAULT_SETTINGS.autoGenerateTestsOnFirstReview,
 		aiProvider: data?.aiProvider ?? DEFAULT_SETTINGS.aiProvider,
 		openaiApiKey: data?.openaiApiKey ?? DEFAULT_SETTINGS.openaiApiKey,
 		openaiModel: data?.openaiModel?.trim() ? data.openaiModel : DEFAULT_SETTINGS.openaiModel,
