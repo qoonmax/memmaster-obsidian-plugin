@@ -218,6 +218,20 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 			const testsFolderOptions = this.getFolderOptions(currentTestsFolder);
 
 			new Setting(containerEl)
+				.setName(i18n.t('settings.autoGenerateTestsOnFirstReview.name'))
+				.setDesc(i18n.t('settings.autoGenerateTestsOnFirstReview.desc'))
+				.addToggle((toggle) =>
+					toggle
+						.setValue(this.plugin.settings.autoGenerateTestsOnFirstReview)
+						.onChange(async (value) => {
+							this.plugin.settings.autoGenerateTestsOnFirstReview = value;
+							await this.plugin.saveSettings();
+
+							this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
+						})
+				);
+
+			new Setting(containerEl)
 				.setName(i18n.t('settings.testsFolderName.name'))
 				.setDesc(i18n.t('settings.testsFolderName.desc'))
 				.addDropdown((dropdown) => {

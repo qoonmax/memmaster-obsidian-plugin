@@ -41,6 +41,10 @@
       "name": "Включить тесты",
       "desc": "Показывать генерацию и режим прохождения тестов"
     },
+    "autoGenerateTestsOnFirstReview": {
+      "name": "Автогенерация тестов при первом повторении",
+      "desc": "Если включено, MemMaster автоматически запускает генерацию тестов, когда вы нажимаете Снова, Сложно, Хорошо или Легко для карточки, которую еще не повторяли."
+    },
     "testsFolderName": {
       "name": "Папка для тестов",
       "desc": "Папка, в которую MemMaster будет сохранять сгенерированные тесты",
@@ -125,7 +129,12 @@
     "testAnsweredWrong": "Неверно",
     "showNextTest": "Следующий тест",
     "chooseAnswer": "Выберите ответ",
-    "testExplanation": "Пояснение"
+    "testExplanation": "Пояснение",
+    "deleteTest": "Удалить этот тест",
+    "deletingTest": "Удаление...",
+    "deleteTestConfirmTitle": "Удалить тест",
+    "cancelDeleteTest": "Отмена",
+    "deleteTestConfirm": "Удалить тест «{{name}}»? Он будет перемещен в корзину согласно настройкам Obsidian."
   },
   "notices": {
     "notAFlashcard": "Этот документ не является карточкой",
@@ -142,6 +151,9 @@
     "testGenerationStarted": "Генерирую тесты...",
     "testGenerationFailed": "Не удалось сгенерировать тесты: {{message}}",
     "testsGenerated": "Сгенерировано тестов: {{count}}",
-    "testUpdated": "Тест обновлен: следующее прохождение {{date}}"
+    "noNewTestsNeeded": "Новые тесты не сгенерированы: существующих тестов достаточно",
+    "testUpdated": "Тест обновлен: следующее прохождение {{date}}",
+    "testDeleted": "Тест удален",
+    "testDeleteFailed": "Не удалось удалить тест: {{message}}"
   }
 }

@@ -1,4 +1,4 @@
-import {ItemView, WorkspaceLeaf, MarkdownView, setIcon} from 'obsidian';
+import {App, ItemView, WorkspaceLeaf, MarkdownView, Modal, Notice, setIcon} from 'obsidian';
 import MemMasterPlugin from '../main';
 import { getFlashcardsForReview } from '../core/finder';
 import { PLUGIN_EVENTS } from '../core/events';
@@ -16,6 +16,7 @@ export default class ReviewListView extends ItemView {
 	private activeMode: ReviewMode = 'cards';
 	private documentClickHandler: (() => void) | null = null; // Handler reference for cleanup
 	private documentClickHandlerDocument: Document | null = null;
+	private renderRequestId = 0;
 
 	constructor(leaf: WorkspaceLeaf, plugin: MemMasterPlugin) {
 		super(leaf);
@@ -32,6 +33,7 @@ export default class ReviewListView extends ItemView {
 
 	// New method to render content
 	async renderContent(): Promise<void> {
+		const renderRequestId = ++this.renderRequestId;
 		const container = this.contentEl;
 		container.empty();
 
@@ -40,6 +42,10 @@ export default class ReviewListView extends ItemView {
 			getFlashcardsForReview(this.plugin),
 			testsEnabled ? getTestsForReview(this.plugin) : Promise.resolve([]),
 		]);
+
+		if (renderRequestId !== this.renderRequestId) {
+			return;
+		}
 
 		this.renderModeSwitch(container, {
 			cards: reviewFlashcards.length,
@@ -440,6 +446,22 @@ export default class ReviewListView extends ItemView {
 			void this.renderContent();
 		});
 
+		const deleteAction = testCard.createEl('a', {
+			cls: 'mm-test-delete-link',
+			text: this.plugin.i18n.t('reviewList.deleteTest'),
+			attr: {
+				href: '#',
+			},
+		});
+		deleteAction.addEventListener('click', (event) => {
+			event.preventDefault();
+			if (deleteAction.classList.contains('is-disabled')) {
+				return;
+			}
+
+			void this.deleteTest(metadata, deleteAction);
+		});
+
 		metadata.test.options.forEach((option) => {
 			const optionButton = optionsContainer.createEl('button', {
 				cls: 'mm-test-option-button',
@@ -490,6 +512,37 @@ export default class ReviewListView extends ItemView {
 			testCard.style.setProperty('--mouse-x', `${x}%`);
 			testCard.style.setProperty('--mouse-y', `${y}%`);
 		});
+	}
+
+	private async deleteTest(metadata: TestMetadata, deleteAction: HTMLAnchorElement): Promise<void> {
+		const testName = this.getFileNameFromPath(metadata.file.path);
+		const shouldDelete = await new DeleteTestConfirmModal(
+			this.app,
+			this.plugin.i18n.t('reviewList.deleteTestConfirmTitle'),
+			this.plugin.i18n.t('reviewList.deleteTestConfirm', { name: testName }),
+			this.plugin.i18n.t('reviewList.deleteTest'),
+			this.plugin.i18n.t('reviewList.cancelDeleteTest')
+		).openAndGetResult();
+
+		if (!shouldDelete) {
+			return;
+		}
+
+		deleteAction.addClass('is-disabled');
+		deleteAction.setAttribute('aria-disabled', 'true');
+		deleteAction.setText(this.plugin.i18n.t('reviewList.deletingTest'));
+
+		try {
+			await this.plugin.app.fileManager.trashFile(metadata.file);
+			new Notice(this.plugin.i18n.t('notices.testDeleted'));
+			this.plugin.events.trigger(PLUGIN_EVENTS.TEST_UPDATED);
+		} catch (error) {
+			deleteAction.removeClass('is-disabled');
+			deleteAction.removeAttribute('aria-disabled');
+			deleteAction.setText(this.plugin.i18n.t('reviewList.deleteTest'));
+			const message = error instanceof Error ? error.message : String(error);
+			new Notice(this.plugin.i18n.t('notices.testDeleteFailed', { message }));
+		}
 	}
 
 	private getFileNameFromPath(path: string): string {
@@ -607,6 +660,10 @@ export default class ReviewListView extends ItemView {
 		);
 
 		this.registerEvent(
+			this.plugin.events.on(PLUGIN_EVENTS.TEST_UPDATED, refreshContent)
+		);
+
+		this.registerEvent(
 			this.plugin.events.on(PLUGIN_EVENTS.SETTINGS_UPDATED, refreshContent)
 		);
 	}
@@ -620,5 +677,77 @@ export default class ReviewListView extends ItemView {
 		}
 		this.containerEl.empty();
 		await Promise.resolve();
+	}
+}
+
+class DeleteTestConfirmModal extends Modal {
+	private readonly title: string;
+	private readonly message: string;
+	private readonly confirmText: string;
+	private readonly cancelText: string;
+	private resolveResult: ((confirmed: boolean) => void) | null = null;
+	private hasResolved = false;
+
+	constructor(app: App, title: string, message: string, confirmText: string, cancelText: string) {
+		super(app);
+		this.title = title;
+		this.message = message;
+		this.confirmText = confirmText;
+		this.cancelText = cancelText;
+	}
+
+	openAndGetResult(): Promise<boolean> {
+		return new Promise((resolve) => {
+			this.resolveResult = resolve;
+			this.open();
+		});
+	}
+
+	onOpen(): void {
+		const { contentEl } = this;
+		contentEl.empty();
+		contentEl.addClass('mm-delete-test-modal');
+		contentEl.createEl('h2', {
+			cls: 'mm-delete-test-modal-title',
+			text: this.title,
+		});
+		contentEl.createEl('p', {
+			cls: 'mm-delete-test-modal-message',
+			text: this.message,
+		});
+
+		const actions = contentEl.createDiv({ cls: 'mm-delete-test-modal-actions' });
+		const cancelButton = actions.createEl('button', {
+			text: this.cancelText,
+			attr: { type: 'button' },
+		});
+		const confirmButton = actions.createEl('button', {
+			cls: 'mod-warning',
+			text: this.confirmText,
+			attr: { type: 'button' },
+		});
+
+		cancelButton.addEventListener('click', () => {
+			this.resolveWithResult(false);
+			this.close();
+		});
+		confirmButton.addEventListener('click', () => {
+			this.resolveWithResult(true);
+			this.close();
+		});
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+		this.resolveWithResult(false);
+	}
+
+	private resolveWithResult(confirmed: boolean): void {
+		if (this.hasResolved) {
+			return;
+		}
+
+		this.hasResolved = true;
+		this.resolveResult?.(confirmed);
 	}
 }
