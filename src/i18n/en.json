@@ -129,7 +129,12 @@
     "testAnsweredWrong": "Incorrect",
     "showNextTest": "Next test",
     "chooseAnswer": "Choose an answer",
-    "testExplanation": "Explanation"
+    "testExplanation": "Explanation",
+    "deleteTest": "Delete this test",
+    "deletingTest": "Deleting...",
+    "deleteTestConfirmTitle": "Delete test",
+    "cancelDeleteTest": "Cancel",
+    "deleteTestConfirm": "Delete test \"{{name}}\"? It will be moved to trash according to your Obsidian settings."
   },
   "notices": {
     "notAFlashcard": "This document is not a flashcard",
@@ -146,6 +151,8 @@
     "testGenerationStarted": "Generating tests...",
     "testGenerationFailed": "Could not generate tests: {{message}}",
     "testsGenerated": "Generated tests: {{count}}",
-    "testUpdated": "Updated test: next review on {{date}}"
+    "testUpdated": "Updated test: next review on {{date}}",
+    "testDeleted": "Test deleted",
+    "testDeleteFailed": "Could not delete test: {{message}}"
   }
 }

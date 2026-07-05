@@ -129,7 +129,12 @@
     "testAnsweredWrong": "Неверно",
     "showNextTest": "Следующий тест",
     "chooseAnswer": "Выберите ответ",
-    "testExplanation": "Пояснение"
+    "testExplanation": "Пояснение",
+    "deleteTest": "Удалить этот тест",
+    "deletingTest": "Удаление...",
+    "deleteTestConfirmTitle": "Удалить тест",
+    "cancelDeleteTest": "Отмена",
+    "deleteTestConfirm": "Удалить тест «{{name}}»? Он будет перемещен в корзину согласно настройкам Obsidian."
   },
   "notices": {
     "notAFlashcard": "Этот документ не является карточкой",
@@ -146,6 +151,8 @@
     "testGenerationStarted": "Генерирую тесты...",
     "testGenerationFailed": "Не удалось сгенерировать тесты: {{message}}",
     "testsGenerated": "Сгенерировано тестов: {{count}}",
-    "testUpdated": "Тест обновлен: следующее прохождение {{date}}"
+    "testUpdated": "Тест обновлен: следующее прохождение {{date}}",
+    "testDeleted": "Тест удален",
+    "testDeleteFailed": "Не удалось удалить тест: {{message}}"
   }
 }
