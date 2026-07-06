@@ -942,12 +942,12 @@
     pointer-events: none;
 }
 
-.mm-delete-test-modal .mm-delete-test-modal-title {
-    margin: 0 0 0.5rem !important;
+.mm-delete-test-modal.mm-delete-test-modal > h2.mm-delete-test-modal-title {
+    margin: 0 0 0.5rem;
 }
 
-.mm-delete-test-modal .mm-delete-test-modal-message {
-    margin: 0 !important;
+.mm-delete-test-modal.mm-delete-test-modal > p.mm-delete-test-modal-message {
+    margin: 0;
     color: var(--text-muted);
     line-height: 1.45;
 }

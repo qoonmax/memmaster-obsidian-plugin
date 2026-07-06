@@ -84,6 +84,10 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 	}
 
 	display(): void {
+		this.renderSettings();
+	}
+
+	private renderSettings(): void {
 		const { containerEl } = this;
 		const { i18n } = this.plugin;
 
@@ -106,7 +110,7 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 					.onChange(async (value: 'tag' | 'folder') => {
 						this.plugin.settings.sourceMode = value;
 						await this.plugin.saveSettings();
-						this.display(); // Refresh the settings panel
+						this.renderSettings();
 
 						this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
 					})
@@ -206,7 +210,7 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 					.onChange(async (value) => {
 						this.plugin.settings.testsEnabled = value;
 						await this.plugin.saveSettings();
-						this.display();
+						this.renderSettings();
 
 						this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
 					})
