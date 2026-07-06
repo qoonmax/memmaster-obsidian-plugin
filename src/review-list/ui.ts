@@ -8,6 +8,27 @@ import { updateTestMetadata } from '../core/scheduler';
 type ReviewMode = 'cards' | 'tests';
 type SortOrder = 'oldest-first' | 'newest-first';
 
+function extractTagsFromContent(content: string): string[] {
+	const tags: string[] = [];
+	const lines = content.split('\n');
+
+	for (const line of lines) {
+		const trimmedLine = line.trim();
+		if (/^#+\s/.test(trimmedLine) || !line.includes('#')) {
+			continue;
+		}
+
+		const words = line.split(/\s+/);
+		for (const word of words) {
+			if (word.startsWith('#') && word.length > 1 && word[1] !== '#') {
+				tags.push(word);
+			}
+		}
+	}
+
+	return tags;
+}
+
 export default class ReviewListView extends ItemView {
 	static VIEW_TYPE = 'review-list-view';
 	private plugin: MemMasterPlugin;
@@ -259,24 +280,7 @@ export default class ReviewListView extends ItemView {
 				});
 			}
 
-			// Extract lines for tags and content
-			const lines = metadata.content.split('\n');
-			// Filter only lines with tags, excluding markdown headers
-			const tagLines = lines.filter((line) => {
-				const trimmedLine = line.trim();
-				// Exclude lines that start with markdown headers (# , ## , ### etc.)
-				if (/^#+\s/.test(trimmedLine)) {
-					return false;
-				}
-				return line.includes('#');
-			});
-
-			// Extract individual tags as array
-			const extractedTagsList = tagLines
-				.flatMap((line) => {
-					return line.split(/\s+/)
-						.filter(word => word.startsWith('#') && word.length > 1 && word[1] !== '#');
-				});
+			const extractedTagsList = extractTagsFromContent(metadata.content);
 			
 			// Store tags as data attribute for search
 			card.setAttribute('data-tags', extractedTagsList.join(' ').toLowerCase());
@@ -536,6 +540,7 @@ export default class ReviewListView extends ItemView {
 			await this.plugin.app.fileManager.trashFile(metadata.file);
 			new Notice(this.plugin.i18n.t('notices.testDeleted'));
 			this.plugin.events.trigger(PLUGIN_EVENTS.TEST_UPDATED);
+			await this.renderContent();
 		} catch (error) {
 			deleteAction.removeClass('is-disabled');
 			deleteAction.removeAttribute('aria-disabled');
@@ -657,10 +662,6 @@ export default class ReviewListView extends ItemView {
 
 		this.registerEvent(
 			this.plugin.events.on(PLUGIN_EVENTS.CARD_UPDATED, refreshContent)
-		);
-
-		this.registerEvent(
-			this.plugin.events.on(PLUGIN_EVENTS.TEST_UPDATED, refreshContent)
 		);
 
 		this.registerEvent(

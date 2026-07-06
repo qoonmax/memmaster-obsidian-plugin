@@ -45,6 +45,12 @@ const MEMMASTER_LEGACY_SCHEDULING_KEYS = [
 
 const autoTestGenerationInFlight = new Set<string>();
 
+function serializeFrontmatter(metadata: Record<string, string>): string {
+    return Object.keys(metadata)
+        .map((key) => `${key}: ${metadata[key]}`)
+        .join("\n");
+}
+
 // New function to extract and parse frontmatter
 function parseFrontmatter(content: string): ParsedContent {
     // Extract YAML frontmatter
@@ -71,9 +77,7 @@ function parseFrontmatter(content: string): ParsedContent {
 function buildContentWithFrontmatter(metadata: Record<string, string>, body: string): string {
     const newFrontmatter =
         "---\n" +
-        Object.entries(metadata)
-            .map(([key, value]) => `${key}: ${value}`)
-            .join("\n") +
+        serializeFrontmatter(metadata) +
         "\n---\n";
 
     return newFrontmatter + body;
@@ -122,7 +126,7 @@ function parseState(value: string | undefined): State {
     const numericState = Number(value);
     const validStates = [State.New, State.Learning, State.Review, State.Relearning] as number[];
     if (Number.isInteger(numericState) && validStates.includes(numericState)) {
-        return numericState as State;
+        return numericState;
     }
 
     const state = State[value.trim() as keyof typeof State];
@@ -249,7 +253,7 @@ async function updateReviewMetadata(
     return { isFirstReview };
 }
 
-export async function updateCardMetadata(plugin: MemMasterPlugin, file: TFile, rating: ReviewRating) {
+export async function updateCardMetadata(plugin: MemMasterPlugin, file: TFile, rating: ReviewRating): Promise<void> {
     const result = await updateReviewMetadata(plugin, file, rating, 'card');
 
     if (shouldAutoGenerateTests(plugin, result.isFirstReview)) {
@@ -257,7 +261,7 @@ export async function updateCardMetadata(plugin: MemMasterPlugin, file: TFile, r
     }
 }
 
-export async function updateTestMetadata(plugin: MemMasterPlugin, file: TFile, rating: Extract<ReviewRating, 'good' | 'again'>) {
+export async function updateTestMetadata(plugin: MemMasterPlugin, file: TFile, rating: Extract<ReviewRating, 'good' | 'again'>): Promise<void> {
     await updateReviewMetadata(plugin, file, rating, 'test');
 }
 
@@ -350,9 +354,7 @@ export async function makeFlashcard(plugin: MemMasterPlugin, file: TFile): Promi
         // Form new YAML
         const newFrontmatter =
             "---\n" +
-            Object.entries(metadata)
-                .map(([key, value]) => `${key}: ${value}`)
-                .join("\n") +
+            serializeFrontmatter(metadata) +
             "\n---";
 
         // Write back to file with tag in body
@@ -386,9 +388,7 @@ export async function makeFlashcard(plugin: MemMasterPlugin, file: TFile): Promi
         // Update metadata before moving
         const newFrontmatter =
             "---\n" +
-            Object.entries(metadata)
-                .map(([key, value]) => `${key}: ${value}`)
-                .join("\n") +
+            serializeFrontmatter(metadata) +
             "\n---\n";
         await plugin.app.vault.modify(file, newFrontmatter + body);
         

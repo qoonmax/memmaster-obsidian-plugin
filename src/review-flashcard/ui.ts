@@ -72,7 +72,7 @@ export function createButtonContainer(file: TFile, plugin: MemMasterPlugin, cont
 	const difficultyButtons: HTMLButtonElement[] = [];
 	let isReviewSubmitting = false;
 
-	const submitReview = (rating: 'again' | 'hard' | 'good' | 'easy') => {
+	const submitReview = (rating: 'again' | 'hard' | 'good' | 'easy'): void => {
 		if (isReviewSubmitting) {
 			return;
 		}
@@ -82,12 +82,16 @@ export function createButtonContainer(file: TFile, plugin: MemMasterPlugin, cont
 			button.disabled = true;
 		});
 
-		void updateCardMetadata(plugin, file, rating).finally(() => {
-			isReviewSubmitting = false;
-			difficultyButtons.forEach((button) => {
-				button.disabled = false;
-			});
-		});
+		void (async () => {
+			try {
+				await updateCardMetadata(plugin, file, rating);
+			} finally {
+				isReviewSubmitting = false;
+				difficultyButtons.forEach((button) => {
+					button.disabled = false;
+				});
+			}
+		})();
 	};
 
 	const textButtonContainer = createEl('p', {
