@@ -374,6 +374,18 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 						});
 				});
 
+			new Setting(containerEl)
+				.setName(i18n.t('settings.deepseekThinkingEnabled.name'))
+				.setDesc(i18n.t('settings.deepseekThinkingEnabled.desc'))
+				.addToggle((toggle) =>
+					toggle
+						.setValue(this.plugin.settings.deepseekThinkingEnabled)
+						.onChange(async (value) => {
+							this.plugin.settings.deepseekThinkingEnabled = value;
+							await this.plugin.saveSettings();
+						})
+				);
+
 			const clientPromptSetting = new Setting(containerEl)
 				.setName(i18n.t('settings.testClientPrompt.name'))
 				.setDesc(i18n.t('settings.testClientPrompt.desc'));

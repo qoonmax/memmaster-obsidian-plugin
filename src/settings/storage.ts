@@ -14,6 +14,7 @@ interface MemMasterPluginSettings {
 	openaiModel: string;
 	deepseekApiKey: string;
 	deepseekModel: string;
+	deepseekThinkingEnabled: boolean;
 	testsFolderName: string;
 	testClientPrompt: string;
 }
@@ -70,6 +71,7 @@ const DEFAULT_SETTINGS: MemMasterPluginSettings = {
 	openaiModel: OPENAI_MODEL_OPTIONS[0],
 	deepseekApiKey: '',
 	deepseekModel: DEEPSEEK_MODEL_OPTIONS[0],
+	deepseekThinkingEnabled: false,
 	testsFolderName: 'memmaster_tests',
 	testClientPrompt: DEFAULT_TEST_CLIENT_PROMPT,
 };
@@ -112,6 +114,7 @@ async function loadSettings(plugin: Plugin): Promise<MemMasterPluginSettings> {
 		openaiModel: data?.openaiModel?.trim() ? data.openaiModel : DEFAULT_SETTINGS.openaiModel,
 		deepseekApiKey: data?.deepseekApiKey ?? DEFAULT_SETTINGS.deepseekApiKey,
 		deepseekModel: data?.deepseekModel?.trim() ? data.deepseekModel : DEFAULT_SETTINGS.deepseekModel,
+		deepseekThinkingEnabled: data?.deepseekThinkingEnabled ?? DEFAULT_SETTINGS.deepseekThinkingEnabled,
 		testsFolderName: data?.testsFolderName?.trim() ? data.testsFolderName : DEFAULT_SETTINGS.testsFolderName,
 		testClientPrompt: normalizeTestClientPrompt(data?.testClientPrompt),
 	};

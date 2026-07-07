@@ -58,6 +58,8 @@ export const SYSTEM_PROMPT = [
 	'- Each question must be direct, simple, answerable from the source card, exactly one sentence, and no longer than 180 characters.',
 	'- Ask for recall or understanding of the learning objective, not for recognition of the card text itself.',
 	'- Give enough context that the question is understandable outside the original note.',
+	'- For isolated vocabulary words or phrases that can have several natural translations, do not ask a generic "How is X translated?" question unless all incorrect options are clearly invalid translations.',
+	'- For ambiguous vocabulary items, ask for the translation, meaning, or sense taught in the source card, or include the source-card context that makes only one answer correct.',
 	'- Do not create vague questions, trick questions, true/false questions, negative-form questions unless the negative distinction is the actual objective, or questions with multiple correct answers.',
 	'- Do not ask about markdown formatting, line order, wording trivia, file metadata, or where something appears in the note.',
 	'- Questions must not contain reasoning, caveats, self-corrections, notes, or phrases such as "Actually", "However", "Note", "not in list", or "rephrase".',
@@ -66,6 +68,11 @@ export const SYSTEM_PROMPT = [
 	'- Each test must have exactly four answer options.',
 	'- Keep option text short, clear, and mutually exclusive.',
 	'- Distractors must be plausible and from the same semantic category as the correct answer: translations for translations, terms for terms, properties for properties, diagnoses for diagnoses, functions for functions, code outcomes for code outcomes.',
+	'- A plausible distractor must still be unambiguously wrong. Do not use synonyms, paraphrases, broader or narrower correct answers, or contextually acceptable alternatives as distractors.',
+	'- For translation and language-learning questions, never include alternative valid translations, natural paraphrases, idiomatic equivalents, or answers that a fluent speaker could reasonably accept in context.',
+	'- For sentence or phrase translation questions, distractors must not preserve the same practical meaning with different wording, register, or nuance.',
+	'- For translation distractors, change the meaning, grammatical role, tense, aspect, direction, or key word enough that exactly one option is a valid translation of the source item.',
+	'- If the source item has several valid translations, ask for the translation taught in the card or choose a less ambiguous recall target.',
 	'- Prefer distractors from the same source card when they are plausible; otherwise create realistic alternatives that are clearly incorrect according to the card.',
 	'- Avoid absurd options, options that are obviously different by length or style, partially correct options, "all of the above", "none of the above", and duplicate option meanings.',
 	'',
@@ -84,10 +91,10 @@ export const SYSTEM_PROMPT = [
 	'- Choose the direction of each vocabulary question from the card context, but do not generate both directions for the same word or phrase.',
 	'- Preserve technical terms, code tokens, formulas, and proper names as written unless the card itself provides a translation.',
 	'',
-	'Example source card: "English words\\napple - яблоко\\npear - груша\\npeach - персик\\nplum - слива".',
-	'Example existing question: "Что означает английское слово «apple»?"',
-	'Duplicate to avoid: "Какое английское слово означает «яблоко»?" because it tests the same translation pair.',
-	'Example valid response: {"tests":[{"question":"Что означает английское слово «pear»?","options":[{"id":"A","text":"яблоко"},{"id":"B","text":"груша"},{"id":"C","text":"персик"},{"id":"D","text":"слива"}],"correctOptionId":"B","explanation":"Pear переводится как «груша»."},{"question":"Что означает английское слово «peach»?","options":[{"id":"A","text":"персик"},{"id":"B","text":"слива"},{"id":"C","text":"груша"},{"id":"D","text":"яблоко"}],"correctOptionId":"A","explanation":"Peach переводится как «персик»."}]}',
+	'Example source card: "Spanish words\\nhola - hello\\ngracias - thank you\\nadios - goodbye\\npor favor - please".',
+	'Example existing question: "Which Spanish word means hello?"',
+	'Duplicate to avoid: "What does the Spanish word \\"hola\\" mean?" because it tests the same translation pair.',
+	'Example valid response: {"tests":[{"question":"Which Spanish word means thank you?","options":[{"id":"A","text":"hola"},{"id":"B","text":"gracias"},{"id":"C","text":"adios"},{"id":"D","text":"por favor"}],"correctOptionId":"B","explanation":"Gracias means thank you."},{"question":"Which Spanish word means goodbye?","options":[{"id":"A","text":"por favor"},{"id":"B","text":"hola"},{"id":"C","text":"gracias"},{"id":"D","text":"adios"}],"correctOptionId":"D","explanation":"Adios means goodbye."}]}',
 ].join('\n');
 
 interface GeneratedTestsPayload {
@@ -255,7 +262,7 @@ async function requestOpenAITests(apiKey: string, model: string, userPrompt: str
 			model,
 			input: userPrompt,
 			instructions: SYSTEM_PROMPT,
-			max_output_tokens: 2500,
+			max_output_tokens: 4500,
 			store: false,
 			text: {
 				format: {
@@ -310,7 +317,12 @@ async function requestOpenAITests(apiKey: string, model: string, userPrompt: str
 	return parseGeneratedTests(text);
 }
 
-async function requestDeepSeekTests(apiKey: string, model: string, userPrompt: string): Promise<MemMasterTestData[]> {
+async function requestDeepSeekTests(
+	apiKey: string,
+	model: string,
+	userPrompt: string,
+	thinkingEnabled: boolean
+): Promise<MemMasterTestData[]> {
 	const response = await requestUrl({
 		url: 'https://api.deepseek.com/chat/completions',
 		method: 'POST',
@@ -331,9 +343,9 @@ async function requestDeepSeekTests(apiKey: string, model: string, userPrompt: s
 				},
 			],
 			response_format: { type: 'json_object' },
-			thinking: { type: 'disabled' },
+			thinking: { type: thinkingEnabled ? 'enabled' : 'disabled' },
 			stream: false,
-			max_tokens: 2500,
+			max_tokens: thinkingEnabled ? 10000 : 4500,
 		}),
 	});
 
@@ -475,7 +487,12 @@ export async function generateTestsFromCard(plugin: MemMasterPlugin, sourceFile:
 		);
 		const tests = plugin.settings.aiProvider === 'openai'
 			? await requestOpenAITests(apiKey, plugin.settings.openaiModel, userPrompt)
-			: await requestDeepSeekTests(apiKey, plugin.settings.deepseekModel, userPrompt);
+			: await requestDeepSeekTests(
+				apiKey,
+				plugin.settings.deepseekModel,
+				userPrompt,
+				plugin.settings.deepseekThinkingEnabled
+			);
 
 		if (tests.length === 0) {
 			new Notice(plugin.i18n.t('notices.noNewTestsNeeded'));

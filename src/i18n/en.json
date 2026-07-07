@@ -74,6 +74,10 @@
       "name": "DeepSeek model",
       "desc": "DeepSeek model used for test generation"
     },
+    "deepseekThinkingEnabled": {
+      "name": "DeepSeek thinking mode",
+      "desc": "Allow DeepSeek to reason before producing the final JSON. This can improve quality, but may be slower and use more output tokens."
+    },
     "testClientPrompt": {
       "name": "Client prompt",
       "desc": "Optional extra rules sent only when this field is not empty",
