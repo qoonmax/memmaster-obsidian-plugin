@@ -76,8 +76,14 @@
     },
     "testClientPrompt": {
       "name": "Client prompt",
-      "desc": "Additional editable rules mixed into each test generation request",
-      "placeholder": "Generation rules..."
+      "desc": "Optional extra rules sent only when this field is not empty",
+      "placeholder": "Optional generation rules...",
+      "systemPromptLink": "View system prompt",
+      "systemPromptLinkTitle": "Open the read-only system prompt used for test generation"
+    },
+    "systemPromptModal": {
+      "title": "System prompt",
+      "close": "Close"
     },
     "hotkeysHeading": "Hotkeys settings",
     "hotkeysDesc": "Configure keyboard shortcuts for quick card review. Set hotkeys in Settings > Hotkeys > MemMaster.",

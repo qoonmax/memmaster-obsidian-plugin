@@ -1,9 +1,54 @@
-import {App, getAllTags, PluginSettingTab, Setting, setIcon, TFolder} from 'obsidian';
+import {App, getAllTags, Modal, PluginSettingTab, Setting, setIcon, TFolder} from 'obsidian';
 import MemMasterPlugin from '../main';
 import { PLUGIN_EVENTS } from '../core/events';
+import { SYSTEM_PROMPT } from '../core/test-generator';
 import { DEEPSEEK_MODEL_OPTIONS, DEFAULT_SETTINGS, OPENAI_MODEL_OPTIONS } from './storage';
 
 const GITHUB_ISSUES_URL = 'https://github.com/qoonmax/memmaster-obsidian-plugin/issues';
+
+class SystemPromptModal extends Modal {
+	private readonly title: string;
+	private readonly prompt: string;
+	private readonly closeLabel: string;
+
+	constructor(app: App, title: string, prompt: string, closeLabel: string) {
+		super(app);
+		this.title = title;
+		this.prompt = prompt;
+		this.closeLabel = closeLabel;
+	}
+
+	onOpen(): void {
+		const { contentEl } = this;
+		this.modalEl.addClass('mm-system-prompt-modal-shell');
+		contentEl.empty();
+		contentEl.addClass('mm-system-prompt-modal');
+
+		contentEl.createEl('h2', {
+			cls: 'mm-system-prompt-modal-title',
+			text: this.title,
+		});
+
+		contentEl.createEl('textarea', {
+			cls: 'mm-system-prompt-textarea',
+			text: this.prompt,
+			attr: {
+				readonly: 'true',
+				spellcheck: 'false',
+			},
+		});
+
+		const actionsEl = contentEl.createDiv({ cls: 'mm-system-prompt-modal-actions' });
+		actionsEl.createEl('button', {
+			cls: 'mod-cta',
+			text: this.closeLabel,
+		}).addEventListener('click', () => this.close());
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+}
 
 export default class MemMasterPluginSettingTab extends PluginSettingTab {
 	plugin: MemMasterPlugin;
@@ -334,6 +379,25 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 				.setDesc(i18n.t('settings.testClientPrompt.desc'));
 
 			clientPromptSetting.settingEl.addClass('mm-test-client-prompt-setting');
+
+			const promptLinkEl = clientPromptSetting.infoEl.createEl('a', {
+				cls: 'mm-system-prompt-link',
+				text: i18n.t('settings.testClientPrompt.systemPromptLink'),
+				attr: {
+					href: '#',
+					title: i18n.t('settings.testClientPrompt.systemPromptLinkTitle'),
+				},
+			});
+
+			promptLinkEl.addEventListener('click', (event) => {
+				event.preventDefault();
+				new SystemPromptModal(
+					this.app,
+					i18n.t('settings.systemPromptModal.title'),
+					SYSTEM_PROMPT,
+					i18n.t('settings.systemPromptModal.close')
+				).open();
+			});
 
 			clientPromptSetting
 				.addTextArea((text) => {

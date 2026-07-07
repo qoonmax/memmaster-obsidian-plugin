@@ -32,17 +32,29 @@ const DEEPSEEK_MODEL_OPTIONS = [
 	'deepseek-v4-pro',
 ];
 
-const DEFAULT_TEST_CLIENT_PROMPT = [
-	'Decide how many tests are necessary for one source card.',
-	'Generate only as many tests as are useful and non-duplicative: one test is enough for a simple card, while cards with several distinct important facts or concepts may need several tests.',
-	'Do not duplicate existing test questions listed in the request.',
-	'For simple one-fact cards, generate exactly one test; if that fact is already covered by an existing question, generate none.',
-	'Each question must be exactly one sentence and no more than 120 characters.',
-	'Prefer practical recall questions over vague or trick questions.',
-	'Choose the output language from the card context. For vocabulary or language-learning cards, write the question and explanation in the translation/explanation language, not in the language being learned.',
-	'Keep answer options short, clear, and mutually exclusive.',
-	'Make distractors plausible but clearly incorrect.',
-].join('\n');
+const LEGACY_DEFAULT_TEST_CLIENT_PROMPTS = [
+	[
+		'Generate up to 3 tests for one source card.',
+		'Each question must be exactly one sentence and no more than 120 characters.',
+		'Prefer practical recall questions over vague or trick questions.',
+		'Use the same language as the source card.',
+		'Keep answer options short, clear, and mutually exclusive.',
+		'Make distractors plausible but clearly incorrect.',
+	].join('\n'),
+	[
+		'Decide how many tests are necessary for one source card.',
+		'Generate only as many tests as are useful and non-duplicative: one test is enough for a simple card, while cards with several distinct important facts or concepts may need several tests.',
+		'Do not duplicate existing test questions listed in the request.',
+		'For simple one-fact cards, generate exactly one test; if that fact is already covered by an existing question, generate none.',
+		'Each question must be exactly one sentence and no more than 120 characters.',
+		'Prefer practical recall questions over vague or trick questions.',
+		'Choose the output language from the card context. For vocabulary or language-learning cards, write the question and explanation in the translation/explanation language, not in the language being learned.',
+		'Keep answer options short, clear, and mutually exclusive.',
+		'Make distractors plausible but clearly incorrect.',
+	].join('\n'),
+];
+
+const DEFAULT_TEST_CLIENT_PROMPT = '';
 
 const DEFAULT_SETTINGS: MemMasterPluginSettings = {
 	fsrsMigrationVersion: '',
@@ -61,6 +73,26 @@ const DEFAULT_SETTINGS: MemMasterPluginSettings = {
 	testsFolderName: 'memmaster_tests',
 	testClientPrompt: DEFAULT_TEST_CLIENT_PROMPT,
 };
+
+function normalizePromptForComparison(prompt: string): string {
+	return prompt.replace(/\r\n/g, '\n').trim();
+}
+
+function normalizeTestClientPrompt(testClientPrompt: string | undefined): string {
+	if (testClientPrompt === undefined) {
+		return DEFAULT_TEST_CLIENT_PROMPT;
+	}
+
+	const normalizedPrompt = normalizePromptForComparison(testClientPrompt);
+	const isLegacyDefaultPrompt = LEGACY_DEFAULT_TEST_CLIENT_PROMPTS
+		.some((legacyPrompt) => normalizedPrompt === normalizePromptForComparison(legacyPrompt));
+
+	if (isLegacyDefaultPrompt) {
+		return DEFAULT_TEST_CLIENT_PROMPT;
+	}
+
+	return testClientPrompt;
+}
 
 // Exported functions for managing settings
 async function loadSettings(plugin: Plugin): Promise<MemMasterPluginSettings> {
@@ -81,7 +113,7 @@ async function loadSettings(plugin: Plugin): Promise<MemMasterPluginSettings> {
 		deepseekApiKey: data?.deepseekApiKey ?? DEFAULT_SETTINGS.deepseekApiKey,
 		deepseekModel: data?.deepseekModel?.trim() ? data.deepseekModel : DEFAULT_SETTINGS.deepseekModel,
 		testsFolderName: data?.testsFolderName?.trim() ? data.testsFolderName : DEFAULT_SETTINGS.testsFolderName,
-		testClientPrompt: data?.testClientPrompt ?? DEFAULT_SETTINGS.testClientPrompt,
+		testClientPrompt: normalizeTestClientPrompt(data?.testClientPrompt),
 	};
 }
 
