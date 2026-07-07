@@ -1286,6 +1286,13 @@
     margin-bottom: 12px;
 }
 
+.mm-system-prompt-link {
+    display: inline-flex;
+    width: fit-content;
+    margin-top: 8px;
+    font-size: var(--font-ui-small);
+}
+
 .mm-test-client-prompt-setting .setting-item-control {
     width: 100%;
     justify-content: stretch;
@@ -1298,6 +1305,38 @@
     min-height: 8rem;
     line-height: 1.45;
     resize: vertical;
+}
+
+.modal.mm-system-prompt-modal-shell {
+    width: min(92vw, 980px);
+    max-width: 980px;
+}
+
+.mm-system-prompt-modal {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: min(72vh, 720px);
+}
+
+.mm-system-prompt-modal-title {
+    margin: 0;
+}
+
+.mm-system-prompt-textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: min(58vh, 560px);
+    max-width: none;
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-small);
+    line-height: 1.45;
+    resize: vertical;
+}
+
+.mm-system-prompt-modal-actions {
+    display: flex;
+    justify-content: flex-end;
 }
 
 @media (max-width: 700px) {
