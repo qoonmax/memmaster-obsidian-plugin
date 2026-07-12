@@ -4,6 +4,7 @@ import { getFlashcardsForReview } from '../core/finder';
 import { PLUGIN_EVENTS } from '../core/events';
 import { getTestsForReview, TestMetadata } from '../core/tests';
 import { updateTestMetadata } from '../core/scheduler';
+import { editTestWithAi, hasProviderApiKey } from '../core/test-generator';
 
 type ReviewMode = 'cards' | 'tests';
 type SortOrder = 'oldest-first' | 'newest-first';
@@ -450,7 +451,35 @@ export default class ReviewListView extends ItemView {
 			void this.renderContent();
 		});
 
-		const deleteAction = testCard.createEl('a', {
+		const actions = testCard.createDiv({ cls: 'mm-test-actions' });
+		const editorId = `mm-test-edit-${this.renderRequestId}`;
+		const editorInputId = `${editorId}-input`;
+		const missingApiKeyHintId = `${editorId}-missing-api-key`;
+		const canUseAi = hasProviderApiKey(this.plugin);
+		const editActionLabel = this.plugin.i18n.t('reviewList.editTestWithAi');
+		const missingApiKeyHint = this.plugin.i18n.t('reviewList.editTestMissingApiKey');
+		const editAction = actions.createEl('button', {
+			cls: `mm-test-edit-link${canUseAi ? '' : ' is-disabled'}`,
+			text: editActionLabel,
+			attr: {
+				type: 'button',
+				'aria-expanded': 'false',
+				'aria-controls': editorId,
+				'aria-disabled': canUseAi ? 'false' : 'true',
+				...(canUseAi ? {} : {
+					'aria-describedby': missingApiKeyHintId,
+					'data-tooltip': missingApiKeyHint,
+				}),
+			},
+		});
+		if (!canUseAi) {
+			actions.createSpan({
+				cls: 'mm-screen-reader-only',
+				text: missingApiKeyHint,
+				attr: { id: missingApiKeyHintId },
+			});
+		}
+		const deleteAction = actions.createEl('a', {
 			cls: 'mm-test-delete-link',
 			text: this.plugin.i18n.t('reviewList.deleteTest'),
 			attr: {
@@ -466,6 +495,127 @@ export default class ReviewListView extends ItemView {
 			void this.deleteTest(metadata, deleteAction);
 		});
 
+		const editor = testCard.createDiv({ cls: 'mm-test-edit-panel mm-hidden' });
+		editor.id = editorId;
+		editor.createEl('label', {
+			cls: 'mm-test-edit-label',
+			text: this.plugin.i18n.t('reviewList.editTestPromptLabel'),
+			attr: { for: editorInputId },
+		});
+		const editorDescription = editor.createEl('p', {
+			cls: 'mm-test-edit-description',
+			text: this.plugin.i18n.t('reviewList.editTestPromptDescription'),
+		});
+		const editInput = editor.createEl('textarea', {
+			cls: 'mm-test-edit-textarea',
+			attr: {
+				id: editorInputId,
+				placeholder: this.plugin.i18n.t('reviewList.editTestPromptPlaceholder'),
+				rows: '5',
+				'aria-describedby': `${editorId}-description`,
+			},
+		});
+		editorDescription.id = `${editorId}-description`;
+		const editorFooter = editor.createDiv({ cls: 'mm-test-edit-footer' });
+		editorFooter.createSpan({
+			cls: 'mm-test-edit-shortcut',
+			text: this.plugin.i18n.t('reviewList.editTestShortcut'),
+		});
+		const editorButtons = editorFooter.createDiv({ cls: 'mm-test-edit-buttons' });
+		const cancelEditButton = editorButtons.createEl('button', {
+			text: this.plugin.i18n.t('reviewList.cancelEditTest'),
+			attr: { type: 'button' },
+		});
+		const submitEditButton = editorButtons.createEl('button', {
+			cls: 'mod-cta mm-test-edit-submit',
+			text: this.plugin.i18n.t('reviewList.submitEditTest'),
+			attr: { type: 'button' },
+		});
+		submitEditButton.disabled = true;
+		let isEditing = false;
+		let hasAnswered = false;
+		let reviewUpdatePromise: Promise<void> | null = null;
+
+		const closeEditor = (): void => {
+			editor.addClass('mm-hidden');
+			editAction.setAttribute('aria-expanded', 'false');
+		};
+		const setSubmitting = (isSubmitting: boolean): void => {
+			isEditing = isSubmitting;
+			editor.toggleClass('is-loading', isSubmitting);
+			editor.setAttribute('aria-busy', isSubmitting ? 'true' : 'false');
+			editInput.disabled = isSubmitting;
+			cancelEditButton.disabled = isSubmitting;
+			submitEditButton.disabled = isSubmitting || !editInput.value.trim();
+			nextButton.disabled = isSubmitting;
+			optionsContainer.querySelectorAll<HTMLButtonElement>('.mm-test-option-button').forEach((button) => {
+				button.disabled = isSubmitting || hasAnswered;
+			});
+			editAction.toggleClass('is-disabled', isSubmitting || !canUseAi);
+			editAction.setAttribute('aria-disabled', isSubmitting || !canUseAi ? 'true' : 'false');
+			deleteAction.toggleClass('is-disabled', isSubmitting);
+			deleteAction.setAttribute('aria-disabled', isSubmitting ? 'true' : 'false');
+
+			submitEditButton.empty();
+			if (isSubmitting) {
+				const spinner = submitEditButton.createSpan({ cls: 'mm-test-edit-spinner' });
+				setIcon(spinner, 'loader-circle');
+				submitEditButton.createSpan({ text: this.plugin.i18n.t('reviewList.editingTest') });
+			} else {
+				submitEditButton.setText(this.plugin.i18n.t('reviewList.submitEditTest'));
+			}
+		};
+		const submitEdit = async (): Promise<void> => {
+			const instruction = editInput.value.trim();
+			if (!instruction || isEditing) {
+				return;
+			}
+
+			setSubmitting(true);
+			try {
+				await reviewUpdatePromise;
+				await editTestWithAi(this.plugin, metadata.file, metadata.sourcePath, metadata.test, instruction);
+				new Notice(this.plugin.i18n.t('notices.testEdited'));
+				this.plugin.events.trigger(PLUGIN_EVENTS.TEST_UPDATED);
+				await this.renderContent();
+			} catch (error) {
+				setSubmitting(false);
+				editInput.focus();
+				const message = error instanceof Error ? error.message : String(error);
+				new Notice(this.plugin.i18n.t('notices.testEditFailed', { message }));
+			}
+		};
+
+		editAction.addEventListener('click', () => {
+			if (!canUseAi || isEditing) {
+				return;
+			}
+
+			const isOpening = editor.hasClass('mm-hidden');
+			editor.toggleClass('mm-hidden', !isOpening);
+			editAction.setAttribute('aria-expanded', isOpening ? 'true' : 'false');
+			if (isOpening) {
+				editInput.focus();
+			}
+		});
+		cancelEditButton.addEventListener('click', closeEditor);
+		submitEditButton.addEventListener('click', () => void submitEdit());
+		editInput.addEventListener('input', () => {
+			submitEditButton.disabled = !editInput.value.trim();
+		});
+		editInput.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') {
+				closeEditor();
+				editAction.focus();
+				return;
+			}
+
+			if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+				event.preventDefault();
+				void submitEdit();
+			}
+		});
+
 		metadata.test.options.forEach((option) => {
 			const optionButton = optionsContainer.createEl('button', {
 				cls: 'mm-test-option-button',
@@ -479,6 +629,7 @@ export default class ReviewListView extends ItemView {
 			optionButton.addEventListener('click', () => {
 				const selectedId = option.id;
 				const isCorrect = selectedId === metadata.test.correctOptionId;
+				hasAnswered = true;
 
 				optionsContainer.querySelectorAll<HTMLButtonElement>('.mm-test-option-button').forEach((button) => {
 					button.disabled = true;
@@ -505,7 +656,7 @@ export default class ReviewListView extends ItemView {
 				);
 				nextButton.removeClass('mm-hidden');
 
-				void updateTestMetadata(this.plugin, metadata.file, isCorrect ? 'good' : 'again');
+				reviewUpdatePromise = updateTestMetadata(this.plugin, metadata.file, isCorrect ? 'good' : 'again');
 				});
 			});
 

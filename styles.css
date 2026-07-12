@@ -23,7 +23,7 @@
     display: flex;
     align-items: center;
     gap: 2px;
-    width: fit-content;
+    width: max-content;
     max-width: calc(100% - 1rem);
     box-sizing: border-box;
     margin: 0.5rem 0.5rem 0 auto;
@@ -901,14 +901,25 @@
     outline-offset: 2px;
 }
 
-.mm-test-card a.mm-test-delete-link {
-    display: block;
+.mm-test-actions {
     position: relative;
     z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 1rem;
+    margin-top: 0.85rem;
+}
+
+.mm-test-card button.mm-test-edit-link,
+.mm-test-card a.mm-test-delete-link {
+    display: inline-flex;
+    position: relative;
     width: fit-content;
     max-width: 100%;
     min-height: 0;
-    margin: 0.85rem auto 0;
+    margin: 0;
     padding: 0;
     border: 0;
     background: transparent;
@@ -924,22 +935,177 @@
     outline: none;
 }
 
+.mm-test-card button.mm-test-edit-link:hover:not(.is-disabled),
+.mm-test-card button.mm-test-edit-link:focus-visible:not(.is-disabled) {
+    color: var(--interactive-accent);
+    text-decoration: underline;
+}
+
 .mm-test-card a.mm-test-delete-link:hover:not(.is-disabled),
 .mm-test-card a.mm-test-delete-link:focus-visible:not(.is-disabled) {
     color: var(--text-error);
     text-decoration: underline;
 }
 
+.mm-test-card button.mm-test-edit-link:focus-visible,
 .mm-test-card a.mm-test-delete-link:focus-visible {
     outline: 2px solid var(--interactive-accent);
     outline-offset: 3px;
 }
 
+.mm-test-card button.mm-test-edit-link.is-disabled,
 .mm-test-card a.mm-test-delete-link.is-disabled {
     color: var(--text-faint);
     cursor: default;
     opacity: 1;
+}
+
+.mm-screen-reader-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.mm-test-card button.mm-test-edit-link[data-tooltip] {
+    overflow: visible;
+}
+
+.mm-test-card button.mm-test-edit-link[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 0.5rem);
+    z-index: 20;
+    width: max-content;
+    max-width: calc(100vw - 1rem);
+    padding: 0.35rem 0.45rem;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    background-color: var(--background-secondary-alt);
+    color: var(--text-normal);
+    font-size: var(--font-ui-smaller);
+    font-weight: 400;
+    line-height: 1.35;
+    text-align: left;
+    white-space: nowrap;
+    box-shadow: var(--shadow-s);
+    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
+    transform: translate(-50%, 2px);
+    transition: opacity 60ms ease-out, transform 60ms ease-out, visibility 0s linear 60ms;
+}
+
+.mm-test-card button.mm-test-edit-link[data-tooltip]:hover::after,
+.mm-test-card button.mm-test-edit-link[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition-delay: 0s;
+}
+
+.mm-test-card a.mm-test-delete-link.is-disabled {
+    pointer-events: none;
+}
+
+.mm-test-edit-panel {
+    position: relative;
+    z-index: 1;
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--background-primary) 82%, var(--interactive-accent) 3%);
+}
+
+.mm-test-edit-label {
+    display: block;
+    color: var(--text-normal);
+    font-family: var(--font-interface), serif;
+    font-size: var(--font-ui-small);
+    font-weight: 650;
+}
+
+.mm-test-edit-description {
+    margin: 0.3rem 0 0.7rem;
+    color: var(--text-muted);
+    font-family: var(--font-interface), serif;
+    font-size: var(--font-ui-smaller);
+    line-height: 1.4;
+}
+
+.mm-test-edit-textarea {
+    display: block;
+    width: 100%;
+    min-height: 7.5rem;
+    box-sizing: border-box;
+    resize: vertical;
+    background-color: var(--background-primary);
+    line-height: 1.45;
+}
+
+.mm-test-edit-textarea:focus {
+    border-color: var(--interactive-accent);
+    box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+.mm-test-edit-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.7rem;
+}
+
+.mm-test-edit-shortcut {
+    color: var(--text-faint);
+    font-family: var(--font-interface), serif;
+    font-size: var(--font-ui-smaller);
+    line-height: 1.35;
+}
+
+.mm-test-edit-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.mm-test-edit-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+}
+
+.mm-test-edit-spinner {
+    display: inline-flex;
+    width: 1em;
+    height: 1em;
+    animation: mm-test-edit-spin 0.9s linear infinite;
+}
+
+.mm-test-edit-spinner svg {
+    width: 1em;
+    height: 1em;
+}
+
+.mm-test-edit-panel.is-loading .mm-test-edit-description,
+.mm-test-edit-panel.is-loading .mm-test-edit-shortcut {
+    opacity: 0.65;
+}
+
+@keyframes mm-test-edit-spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .mm-delete-test-modal.mm-delete-test-modal > h2.mm-delete-test-modal-title {
@@ -1012,6 +1178,15 @@
     .mm-view .mm-card-grid {
         grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
     }
+
+    .mm-test-edit-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .mm-test-edit-buttons button {
+        flex: 1;
+    }
 }
 
 @container mm-review-list (max-width: 700px) {
@@ -1060,6 +1235,15 @@
 
     .mm-view .mm-card-grid {
         grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    }
+
+    .mm-test-edit-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .mm-test-edit-buttons button {
+        flex: 1;
     }
 }
 
