@@ -12,6 +12,13 @@
     "clearMemMasterMetadata": "Clear MemMaster metadata from current document"
   },
   "settings": {
+    "tabs": {
+      "ariaLabel": "MemMaster settings sections",
+      "general": "General",
+      "cards": "Cards",
+      "tests": "Tests",
+      "ai": "AI"
+    },
     "flashcardSourceHeading": "Flashcard source settings",
     "cardSource": {
       "name": "Card source",
@@ -36,7 +43,7 @@
       "name": "Open cards in reading mode",
       "desc": "Open flashcards from review list in reading mode (preview). Important: enabling this setting is required for review buttons to appear on cards."
     },
-    "testsHeading": "Test settings",
+    "testsHeading": "Test behavior",
     "testsEnabled": {
       "name": "Enable tests",
       "desc": "Show test generation and the test review mode"
@@ -55,6 +62,12 @@
       "desc": "Choose which provider API key should be used",
       "openai": "OpenAI",
       "deepseek": "DeepSeek"
+    },
+    "aiHeading": "AI provider",
+    "aiWarning": {
+      "title": "AI provider isn't configured",
+      "desc": "Tests need an API key for {{provider}}. Add one in the AI tab to generate and edit tests.",
+      "action": "Configure AI"
     },
     "openaiApiKey": {
       "name": "OpenAI API key",

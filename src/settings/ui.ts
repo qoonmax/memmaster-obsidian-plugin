@@ -1,10 +1,13 @@
 import {App, getAllTags, Modal, PluginSettingTab, Setting, setIcon, TFolder} from 'obsidian';
 import MemMasterPlugin from '../main';
 import { PLUGIN_EVENTS } from '../core/events';
-import { SYSTEM_PROMPT } from '../core/test-generator';
+import { hasProviderApiKey, SYSTEM_PROMPT } from '../core/test-generator';
 import { DEEPSEEK_MODEL_OPTIONS, DEFAULT_SETTINGS, OPENAI_MODEL_OPTIONS } from './storage';
 
 const GITHUB_ISSUES_URL = 'https://github.com/qoonmax/memmaster-obsidian-plugin/issues';
+type SettingsSection = 'general' | 'cards' | 'tests' | 'ai';
+
+const SETTINGS_SECTIONS: SettingsSection[] = ['general', 'cards', 'tests', 'ai'];
 
 class SystemPromptModal extends Modal {
 	private readonly title: string;
@@ -52,6 +55,7 @@ class SystemPromptModal extends Modal {
 
 export default class MemMasterPluginSettingTab extends PluginSettingTab {
 	plugin: MemMasterPlugin;
+	private activeSection: SettingsSection = 'general';
 
 	constructor(app: App, plugin: MemMasterPlugin) {
 		super(app, plugin);
@@ -134,16 +138,168 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 
 	private renderSettings(): void {
 		const { containerEl } = this;
+		containerEl.empty();
+		containerEl.addClass('mm-settings-page');
+
+		this.renderTabList(containerEl);
+
+		let contentEl: HTMLDivElement | null = null;
+
+		SETTINGS_SECTIONS.forEach((section) => {
+			const panelEl = containerEl.createDiv({
+				cls: 'mm-settings-content',
+				attr: {
+					id: `mm-settings-panel-${section}`,
+					role: 'tabpanel',
+					'aria-labelledby': `mm-settings-tab-${section}`,
+				},
+			});
+
+			if (section === this.activeSection) {
+				contentEl = panelEl;
+			} else {
+				panelEl.hidden = true;
+			}
+		});
+
+		if (!contentEl) {
+			return;
+		}
+
+		switch (this.activeSection) {
+			case 'general':
+				this.renderGeneralSettings(contentEl);
+				break;
+			case 'cards':
+				this.renderCardSettings(contentEl);
+				break;
+			case 'tests':
+				this.renderTestSettings(contentEl);
+				break;
+			case 'ai':
+				this.renderAiSettings(contentEl);
+				break;
+		}
+
+		this.displaySupportFooter(containerEl);
+	}
+
+	private renderTabList(containerEl: HTMLElement): void {
+		const { i18n } = this.plugin;
+		const tabListEl = containerEl.createDiv({
+			cls: 'mm-settings-tabs',
+			attr: {
+				role: 'tablist',
+				'aria-label': i18n.t('settings.tabs.ariaLabel'),
+			},
+		});
+
+		SETTINGS_SECTIONS.forEach((section) => {
+			const isActive = this.activeSection === section;
+			const tabEl = tabListEl.createEl('button', {
+				cls: `mm-settings-tab${isActive ? ' is-active' : ''}`,
+				text: i18n.t(`settings.tabs.${section}`),
+				attr: {
+					id: `mm-settings-tab-${section}`,
+					type: 'button',
+					role: 'tab',
+					'aria-selected': isActive ? 'true' : 'false',
+					'aria-controls': `mm-settings-panel-${section}`,
+					tabindex: isActive ? '0' : '-1',
+				},
+			});
+
+			tabEl.addEventListener('click', () => this.activateSection(section, true));
+			tabEl.addEventListener('keydown', (event) => this.handleTabKeydown(event, section));
+		});
+	}
+
+	private handleTabKeydown(event: KeyboardEvent, section: SettingsSection): void {
+		const currentIndex = SETTINGS_SECTIONS.indexOf(section);
+		let nextIndex: number | null = null;
+
+		switch (event.key) {
+			case 'ArrowLeft':
+				nextIndex = (currentIndex - 1 + SETTINGS_SECTIONS.length) % SETTINGS_SECTIONS.length;
+				break;
+			case 'ArrowRight':
+				nextIndex = (currentIndex + 1) % SETTINGS_SECTIONS.length;
+				break;
+			case 'Home':
+				nextIndex = 0;
+				break;
+			case 'End':
+				nextIndex = SETTINGS_SECTIONS.length - 1;
+				break;
+			default:
+				return;
+		}
+
+		event.preventDefault();
+		this.activateSection(SETTINGS_SECTIONS[nextIndex], true);
+	}
+
+	private activateSection(section: SettingsSection, focusTab = false): void {
+		if (this.activeSection !== section) {
+			this.activeSection = section;
+			this.renderSettings();
+		}
+
+		if (focusTab) {
+			this.containerEl
+				.querySelector<HTMLElement>(`#mm-settings-tab-${section}`)
+				?.focus();
+		}
+	}
+
+	private renderGeneralSettings(containerEl: HTMLElement): void {
 		const { i18n } = this.plugin;
 
-		containerEl.empty();
+		new Setting(containerEl)
+			.setName(i18n.t('settings.reviewListHeading'))
+			.setHeading();
 
-		// Add heading for flashcard source settings
+		new Setting(containerEl)
+			.setName(i18n.t('settings.isBlurFlashcardText.name'))
+			.setDesc(i18n.t('settings.isBlurFlashcardText.desc'))
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.isBlurFlashcardText)
+					.onChange(async (value) => {
+						this.plugin.settings.isBlurFlashcardText = value;
+						await this.plugin.saveSettings();
+
+						this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
+					})
+			);
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.openInPreviewMode.name'))
+			.setDesc(i18n.t('settings.openInPreviewMode.desc'))
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.openInPreviewMode)
+					.onChange(async (value) => {
+						this.plugin.settings.openInPreviewMode = value;
+						await this.plugin.saveSettings();
+
+						this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
+					})
+			);
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.hotkeysHeading'))
+			.setDesc(i18n.t('settings.hotkeysDesc'))
+			.setHeading();
+	}
+
+	private renderCardSettings(containerEl: HTMLElement): void {
+		const { i18n } = this.plugin;
+
 		new Setting(containerEl)
 			.setName(i18n.t('settings.flashcardSourceHeading'))
 			.setHeading();
 
-		// Dropdown for mode selection
 		new Setting(containerEl)
 			.setName(i18n.t('settings.cardSource.name'))
 			.setDesc(i18n.t('settings.cardSource.desc'))
@@ -161,7 +317,6 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 					})
 			);
 
-		// Show tag field ONLY when tag mode is selected
 		if (this.plugin.settings.sourceMode === 'tag') {
 			const tagOptions = this.getTagOptions();
 
@@ -184,7 +339,6 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 				});
 		}
 
-		// Show folder field ONLY when folder mode is selected
 		if (this.plugin.settings.sourceMode === 'folder') {
 			const folderOptions = this.getFolderOptions();
 
@@ -206,41 +360,10 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 						});
 				});
 		}
+	}
 
-		// Add heading for review list settings
-		new Setting(containerEl)
-			.setName(i18n.t('settings.reviewListHeading'))
-			.setHeading();
-
-		// Add toggle for hidden flashcards
-		new Setting(containerEl)
-			.setName(i18n.t('settings.isBlurFlashcardText.name'))
-			.setDesc(i18n.t('settings.isBlurFlashcardText.desc'))
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.isBlurFlashcardText)
-					.onChange(async (value) => {
-						this.plugin.settings.isBlurFlashcardText = value;
-						await this.plugin.saveSettings();
-
-						this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
-					})
-			);
-
-		// Add toggle for opening cards in preview mode
-		new Setting(containerEl)
-			.setName(i18n.t('settings.openInPreviewMode.name'))
-			.setDesc(i18n.t('settings.openInPreviewMode.desc'))
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.openInPreviewMode)
-					.onChange(async (value) => {
-						this.plugin.settings.openInPreviewMode = value;
-						await this.plugin.saveSettings();
-
-						this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
-					})
-			);
+	private renderTestSettings(containerEl: HTMLElement): void {
+		const { i18n } = this.plugin;
 
 		new Setting(containerEl)
 			.setName(i18n.t('settings.testsHeading'))
@@ -262,6 +385,10 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 			);
 
 		if (this.plugin.settings.testsEnabled) {
+			if (!hasProviderApiKey(this.plugin)) {
+				this.renderMissingProviderWarning(containerEl);
+			}
+
 			const currentTestsFolder = this.normalizeFolderPath(this.plugin.settings.testsFolderName)
 				|| DEFAULT_SETTINGS.testsFolderName;
 			const testsFolderOptions = this.getFolderOptions(currentTestsFolder);
@@ -297,23 +424,56 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 							this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
 						});
 				});
+		}
+	}
 
-			new Setting(containerEl)
-				.setName(i18n.t('settings.aiProvider.name'))
-				.setDesc(i18n.t('settings.aiProvider.desc'))
-				.addDropdown((dropdown) =>
-					dropdown
-						.addOption('openai', i18n.t('settings.aiProvider.openai'))
-						.addOption('deepseek', i18n.t('settings.aiProvider.deepseek'))
-						.setValue(this.plugin.settings.aiProvider)
-						.onChange(async (value: 'openai' | 'deepseek') => {
-							this.plugin.settings.aiProvider = value;
-							await this.plugin.saveSettings();
+	private renderMissingProviderWarning(containerEl: HTMLElement): void {
+		const { i18n } = this.plugin;
+		const providerName = i18n.t(`settings.aiProvider.${this.plugin.settings.aiProvider}`);
+		const warningEl = containerEl.createDiv({
+			cls: 'mm-settings-ai-warning',
+			attr: { role: 'alert' },
+		});
+		const iconEl = warningEl.createSpan({ cls: 'mm-settings-ai-warning-icon' });
+		setIcon(iconEl, 'triangle-alert');
 
-							this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
-						})
-				);
+		const bodyEl = warningEl.createDiv({ cls: 'mm-settings-ai-warning-body' });
+		bodyEl.createEl('strong', { text: i18n.t('settings.aiWarning.title') });
+		bodyEl.createEl('p', {
+			text: i18n.t('settings.aiWarning.desc', { provider: providerName }),
+		});
+		bodyEl.createEl('button', {
+			cls: 'mm-settings-ai-warning-action',
+			text: i18n.t('settings.aiWarning.action'),
+			attr: { type: 'button' },
+		}).addEventListener('click', () => this.activateSection('ai', true));
+	}
 
+	private renderAiSettings(containerEl: HTMLElement): void {
+		const { i18n } = this.plugin;
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.aiHeading'))
+			.setHeading();
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.aiProvider.name'))
+			.setDesc(i18n.t('settings.aiProvider.desc'))
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOption('openai', i18n.t('settings.aiProvider.openai'))
+					.addOption('deepseek', i18n.t('settings.aiProvider.deepseek'))
+					.setValue(this.plugin.settings.aiProvider)
+					.onChange(async (value: 'openai' | 'deepseek') => {
+						this.plugin.settings.aiProvider = value;
+						await this.plugin.saveSettings();
+						this.renderSettings();
+
+						this.plugin.events.trigger(PLUGIN_EVENTS.SETTINGS_UPDATED);
+					})
+			);
+
+		if (this.plugin.settings.aiProvider === 'openai') {
 			new Setting(containerEl)
 				.setName(i18n.t('settings.openaiApiKey.name'))
 				.setDesc(i18n.t('settings.openaiApiKey.desc'))
@@ -343,7 +503,7 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 							await this.plugin.saveSettings();
 						});
 				});
-
+		} else {
 			new Setting(containerEl)
 				.setName(i18n.t('settings.deepseekApiKey.name'))
 				.setDesc(i18n.t('settings.deepseekApiKey.desc'))
@@ -385,53 +545,45 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 							await this.plugin.saveSettings();
 						})
 				);
-
-			const clientPromptSetting = new Setting(containerEl)
-				.setName(i18n.t('settings.testClientPrompt.name'))
-				.setDesc(i18n.t('settings.testClientPrompt.desc'));
-
-			clientPromptSetting.settingEl.addClass('mm-test-client-prompt-setting');
-
-			const promptLinkEl = clientPromptSetting.infoEl.createEl('a', {
-				cls: 'mm-system-prompt-link',
-				text: i18n.t('settings.testClientPrompt.systemPromptLink'),
-				attr: {
-					href: '#',
-					title: i18n.t('settings.testClientPrompt.systemPromptLinkTitle'),
-				},
-			});
-
-			promptLinkEl.addEventListener('click', (event) => {
-				event.preventDefault();
-				new SystemPromptModal(
-					this.app,
-					i18n.t('settings.systemPromptModal.title'),
-					SYSTEM_PROMPT,
-					i18n.t('settings.systemPromptModal.close')
-				).open();
-			});
-
-			clientPromptSetting
-				.addTextArea((text) => {
-					text.inputEl.rows = 5;
-					text.inputEl.addClass('mm-test-client-prompt-textarea');
-
-					return text
-						.setPlaceholder(i18n.t('settings.testClientPrompt.placeholder'))
-						.setValue(this.plugin.settings.testClientPrompt)
-						.onChange(async (value) => {
-							this.plugin.settings.testClientPrompt = value;
-							await this.plugin.saveSettings();
-						});
-				});
 		}
 
-		// Add heading for hotkeys settings
-		new Setting(containerEl)
-			.setName(i18n.t('settings.hotkeysHeading'))
-			.setDesc(i18n.t('settings.hotkeysDesc'))
-			.setHeading();
+		const clientPromptSetting = new Setting(containerEl)
+			.setName(i18n.t('settings.testClientPrompt.name'))
+			.setDesc(i18n.t('settings.testClientPrompt.desc'));
 
-		this.displaySupportFooter(containerEl);
+		clientPromptSetting.settingEl.addClass('mm-test-client-prompt-setting');
+
+		const promptLinkEl = clientPromptSetting.infoEl.createEl('a', {
+			cls: 'mm-system-prompt-link',
+			text: i18n.t('settings.testClientPrompt.systemPromptLink'),
+			attr: {
+				href: '#',
+				title: i18n.t('settings.testClientPrompt.systemPromptLinkTitle'),
+			},
+		});
+
+		promptLinkEl.addEventListener('click', (event) => {
+			event.preventDefault();
+			new SystemPromptModal(
+				this.app,
+				i18n.t('settings.systemPromptModal.title'),
+				SYSTEM_PROMPT,
+				i18n.t('settings.systemPromptModal.close')
+			).open();
+		});
+
+		clientPromptSetting
+			.addTextArea((text) => {
+				text.inputEl.rows = 5;
+				text.inputEl.addClass('mm-test-client-prompt-textarea');
+
+				return text
+					.setPlaceholder(i18n.t('settings.testClientPrompt.placeholder'))
+					.setValue(this.plugin.settings.testClientPrompt)
+					.onChange(async (value) => {
+						this.plugin.settings.testClientPrompt = value;
+						await this.plugin.saveSettings();
+					});
+			});
 	}
 }
