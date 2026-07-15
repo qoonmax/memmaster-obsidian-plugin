@@ -40,4 +40,14 @@ export default defineConfig([
       "@typescript-eslint/require-await": "error",
     },
   },
+  {
+    files: ["test/e2e/**/*.ts", "wdio.conf.mts"],
+    languageOptions: {
+      parser: tsparser,
+      parserOptions: { project: "./tsconfig.e2e.json" },
+    },
+    rules: {
+      "@typescript-eslint/await-thenable": "off",
+    },
+  },
 ]);

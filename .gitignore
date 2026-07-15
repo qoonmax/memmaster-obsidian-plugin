@@ -1,4 +1,6 @@
 /node_modules
+/.obsidian-cache
+/.e2e-plugin
 *.idea
 .DS_Store
 data.json
