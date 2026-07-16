@@ -1063,6 +1063,49 @@
     margin-top: 0.7rem;
 }
 
+.mm-error-notice-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    color: var(--text-error);
+}
+
+.mm-error-notice-message {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.4;
+}
+
+button.mm-error-notice-close {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: -0.2rem -0.3rem -0.2rem 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: transparent;
+    color: var(--text-muted);
+    box-shadow: none;
+    cursor: pointer;
+}
+
+button.mm-error-notice-close:hover,
+button.mm-error-notice-close:focus-visible {
+    background-color: var(--background-modifier-hover);
+    color: var(--text-normal);
+    box-shadow: none;
+}
+
+button.mm-error-notice-close svg {
+    width: 1rem;
+    height: 1rem;
+}
+
 .mm-test-edit-shortcut {
     color: var(--text-faint);
     font-family: var(--font-interface), serif;

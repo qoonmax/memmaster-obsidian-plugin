@@ -59,14 +59,15 @@
     },
     "aiProvider": {
       "name": "Generation provider",
-      "desc": "Choose which provider API key should be used",
+      "desc": "Choose the provider for all AI generation and editing",
       "openai": "OpenAI",
-      "deepseek": "DeepSeek"
+      "deepseek": "DeepSeek",
+      "local": "Local AI"
     },
     "aiHeading": "AI provider",
     "aiWarning": {
       "title": "AI provider isn't configured",
-      "desc": "Tests need an API key for {{provider}}. Add one in the AI tab to generate and edit tests.",
+      "desc": "{{provider}} is not fully configured. Complete its settings in the AI tab to generate and edit tests.",
       "action": "Configure AI"
     },
     "openaiApiKey": {
@@ -90,6 +91,46 @@
     "deepseekThinkingEnabled": {
       "name": "DeepSeek thinking mode",
       "desc": "Allow DeepSeek to reason before producing the final JSON. This can improve quality, but may be slower and use more output tokens."
+    },
+    "localAiBaseUrl": {
+      "name": "Base URL",
+      "desc": "OpenAI-compatible API base URL on this computer, your local network, or a reverse proxy",
+      "placeholder": "http://127.0.0.1:11434/v1"
+    },
+    "localAiModel": {
+      "name": "Model",
+      "desc": "Enter a local model name manually or choose a loaded suggestion",
+      "placeholder": "qwen3:8b"
+    },
+    "localAiLoadModels": {
+      "name": "Available models",
+      "desc": "Load model suggestions from the server. Manual model entry remains available if this endpoint is unsupported.",
+      "action": "Load models",
+      "success": "Loaded models: {{count}}",
+      "empty": "The server returned no models; you can still enter a model manually",
+      "failed": "Could not load models: {{message}}"
+    },
+    "localAiLoadedModel": {
+      "name": "Loaded model",
+      "desc": "Choose one of the {{count}} models returned by the server",
+      "placeholder": "Select a model"
+    },
+    "localAiApiKey": {
+      "name": "API key (optional)",
+      "desc": "Optional Bearer token for a protected local endpoint",
+      "placeholder": "Optional"
+    },
+    "localAiTimeout": {
+      "name": "Request timeout",
+      "desc": "Maximum request duration in seconds ({{min}}–{{max}})"
+    },
+    "localAiTestConnection": {
+      "name": "Connection",
+      "desc": "Check this Local AI endpoint and the selected model",
+      "action": "Test connection",
+      "success": "Connection successful ({{latency}} ms)",
+      "modelUnavailable": "The endpoint is reachable, but the selected model is not available",
+      "failed": "Connection failed: {{message}}"
     },
     "testClientPrompt": {
       "name": "Client prompt",
@@ -154,7 +195,7 @@
     "chooseAnswer": "Choose an answer",
     "testExplanation": "Explanation",
     "editTestWithAi": "Fix with AI",
-    "editTestMissingApiKey": "Add an API key in settings",
+    "editTestProviderNotConfigured": "Configure the selected AI provider in settings",
     "editTestPromptLabel": "What should AI fix?",
     "editTestPromptDescription": "Describe the problem or the result you want. The source card and current test will be included automatically.",
     "editTestPromptPlaceholder": "For example: Two answers could be correct. Make the options unambiguous and keep the question focused on the same fact.",
@@ -169,6 +210,7 @@
     "deleteTestConfirm": "Delete test \"{{name}}\"? It will be moved to trash according to your Obsidian settings."
   },
   "notices": {
+    "dismiss": "Dismiss notification",
     "notAFlashcard": "This document is not a flashcard",
     "noActiveFile": "No active file",
     "flashcardCreated": "Document marked as flashcard",
@@ -179,7 +221,7 @@
     "legacyStateReset": "Reset spaced repetition state for {{count}} legacy MemMaster items.",
     "cardUpdated": "Updated card: next review on {{date}}",
     "testsDisabled": "Tests are disabled in settings",
-    "missingApiKey": "Add an API key for the selected provider in settings",
+    "providerNotConfigured": "Configure the selected AI provider in settings",
     "testGenerationStarted": "Generating tests...",
     "testGenerationFailed": "Could not generate tests: {{message}}",
     "testsGenerated": "Generated tests: {{count}}",
@@ -190,6 +232,20 @@
     "testEditSourceMissing": "The source card for this test could not be found",
     "testEditInvalidResponse": "The AI provider did not return exactly one valid revised test",
     "testDeleted": "Test deleted",
-    "testDeleteFailed": "Could not delete test: {{message}}"
+    "testDeleteFailed": "Could not delete test: {{message}}",
+    "aiProviderErrors": {
+      "invalid_configuration": "The selected AI provider is not configured correctly",
+      "connection_failed": "Could not connect to the AI provider",
+      "request_timeout": "The AI provider request timed out",
+      "request_cancelled": "The AI provider request was cancelled",
+      "authentication_failed": "The AI provider rejected the credentials",
+      "model_not_found": "The selected AI model was not found",
+      "context_length_exceeded": "The source card is too large for the selected model",
+      "output_limit_exceeded": "The AI model used all output tokens before returning the final answer",
+      "unsupported_feature": "The AI provider does not support this operation",
+      "empty_response": "The AI provider returned an empty response",
+      "invalid_response": "The AI provider returned an invalid response",
+      "provider_error": "The AI provider returned an error"
+    }
   }
 }

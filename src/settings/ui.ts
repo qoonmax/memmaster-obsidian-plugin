@@ -1,8 +1,22 @@
-import {App, getAllTags, Modal, PluginSettingTab, Setting, setIcon, TFolder} from 'obsidian';
+import {App, getAllTags, Modal, Notice, PluginSettingTab, Setting, setIcon, TFolder} from 'obsidian';
 import MemMasterPlugin from '../main';
 import { PLUGIN_EVENTS } from '../core/events';
-import { hasProviderApiKey, SYSTEM_PROMPT } from '../core/test-generator';
-import { DEEPSEEK_MODEL_OPTIONS, DEFAULT_SETTINGS, OPENAI_MODEL_OPTIONS } from './storage';
+import { isAiProviderConfigured } from '../core/test-generator';
+import { createAiProvider } from '../ai/ai-provider-factory';
+import { getLocalizedAiProviderError } from '../ai/ai-provider-errors';
+import type { AiModel, AiProviderId } from '../ai/ai-provider-types';
+import {
+	MAX_LOCAL_AI_TIMEOUT_SECONDS,
+	MIN_LOCAL_AI_TIMEOUT_SECONDS,
+} from '../ai/local-ai-config';
+import { SYSTEM_PROMPT } from '../ai/shared/test-prompts';
+import { showPersistentErrorNotice } from '../error-notice';
+import {
+	DEEPSEEK_MODEL_OPTIONS,
+	DEFAULT_SETTINGS,
+	normalizeLocalAiTimeoutSeconds,
+	OPENAI_MODEL_OPTIONS,
+} from './storage';
 
 const GITHUB_ISSUES_URL = 'https://github.com/qoonmax/memmaster-obsidian-plugin/issues';
 type SettingsSection = 'general' | 'cards' | 'tests' | 'ai';
@@ -56,6 +70,7 @@ class SystemPromptModal extends Modal {
 export default class MemMasterPluginSettingTab extends PluginSettingTab {
 	plugin: MemMasterPlugin;
 	private activeSection: SettingsSection = 'general';
+	private localAiModels: AiModel[] = [];
 
 	constructor(app: App, plugin: MemMasterPlugin) {
 		super(app, plugin);
@@ -385,7 +400,7 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 			);
 
 		if (this.plugin.settings.testsEnabled) {
-			if (!hasProviderApiKey(this.plugin)) {
+			if (!isAiProviderConfigured(this.plugin)) {
 				this.renderMissingProviderWarning(containerEl);
 			}
 
@@ -449,6 +464,164 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 		}).addEventListener('click', () => this.activateSection('ai', true));
 	}
 
+	private renderLocalAiSettings(containerEl: HTMLElement): void {
+		const { i18n } = this.plugin;
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.localAiBaseUrl.name'))
+			.setDesc(i18n.t('settings.localAiBaseUrl.desc'))
+			.addText((text) => {
+				text.inputEl.type = 'url';
+				return text
+					.setPlaceholder(i18n.t('settings.localAiBaseUrl.placeholder'))
+					.setValue(this.plugin.settings.localAiBaseUrl)
+					.onChange(async (value) => {
+						this.plugin.settings.localAiBaseUrl = value.trim();
+						await this.plugin.saveSettings();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.localAiModel.name'))
+			.setDesc(i18n.t('settings.localAiModel.desc'))
+			.addText((text) =>
+				text
+					.setPlaceholder(i18n.t('settings.localAiModel.placeholder'))
+					.setValue(this.plugin.settings.localAiModel)
+					.onChange(async (value) => {
+						this.plugin.settings.localAiModel = value.trim();
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.localAiLoadModels.name'))
+			.setDesc(i18n.t('settings.localAiLoadModels.desc'))
+			.addButton((button) => button
+				.setButtonText(i18n.t('settings.localAiLoadModels.action'))
+				.onClick(async () => {
+					button.setDisabled(true);
+					try {
+						const provider = createAiProvider(this.plugin.settings);
+						this.localAiModels = await provider.listModels();
+						if (this.localAiModels.length === 0) {
+							new Notice(i18n.t('settings.localAiLoadModels.empty'));
+						} else {
+							new Notice(i18n.t('settings.localAiLoadModels.success', {
+								count: this.localAiModels.length,
+							}));
+						}
+						this.renderSettings();
+					} catch (error) {
+						button.setDisabled(false);
+						const message = getLocalizedAiProviderError(error, (key) => i18n.t(key));
+						showPersistentErrorNotice(
+							i18n.t('settings.localAiLoadModels.failed', { message }),
+							i18n.t('notices.dismiss')
+						);
+					}
+				}));
+
+		if (this.localAiModels.length > 0) {
+			new Setting(containerEl)
+				.setName(i18n.t('settings.localAiLoadedModel.name'))
+				.setDesc(i18n.t('settings.localAiLoadedModel.desc', {
+					count: this.localAiModels.length,
+				}))
+				.addDropdown((dropdown) => {
+					const currentModel = this.plugin.settings.localAiModel.trim();
+					const availableModelIds = new Set(this.localAiModels.map((model) => model.id));
+
+					dropdown.addOption('', i18n.t('settings.localAiLoadedModel.placeholder'));
+					this.localAiModels.forEach((model) => {
+						const label = model.name && model.name !== model.id
+							? `${model.name} (${model.id})`
+							: model.id;
+						dropdown.addOption(model.id, label);
+					});
+
+					return dropdown
+						.setValue(availableModelIds.has(currentModel) ? currentModel : '')
+						.onChange(async (value) => {
+							if (!value) {
+								return;
+							}
+							this.plugin.settings.localAiModel = value;
+							await this.plugin.saveSettings();
+							this.renderSettings();
+						});
+				});
+		}
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.localAiApiKey.name'))
+			.setDesc(i18n.t('settings.localAiApiKey.desc'))
+			.addText((text) => {
+				text.inputEl.type = 'password';
+				return text
+					.setPlaceholder(i18n.t('settings.localAiApiKey.placeholder'))
+					.setValue(this.plugin.settings.localAiApiKey)
+					.onChange(async (value) => {
+						this.plugin.settings.localAiApiKey = value.trim();
+						await this.plugin.saveSettings();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.localAiTimeout.name'))
+			.setDesc(i18n.t('settings.localAiTimeout.desc', {
+				min: MIN_LOCAL_AI_TIMEOUT_SECONDS,
+				max: MAX_LOCAL_AI_TIMEOUT_SECONDS,
+			}))
+			.addText((text) => {
+				text.inputEl.type = 'number';
+				text.inputEl.min = MIN_LOCAL_AI_TIMEOUT_SECONDS.toString();
+				text.inputEl.max = MAX_LOCAL_AI_TIMEOUT_SECONDS.toString();
+				text.inputEl.step = '1';
+				return text
+					.setValue(this.plugin.settings.localAiTimeoutSeconds.toString())
+					.onChange(async (value) => {
+						const parsedValue = Number(value);
+						if (!Number.isFinite(parsedValue)) {
+							return;
+						}
+						this.plugin.settings.localAiTimeoutSeconds = normalizeLocalAiTimeoutSeconds(parsedValue);
+						await this.plugin.saveSettings();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.localAiTestConnection.name'))
+			.setDesc(i18n.t('settings.localAiTestConnection.desc'))
+			.addButton((button) => button
+				.setCta()
+				.setButtonText(i18n.t('settings.localAiTestConnection.action'))
+				.onClick(async () => {
+					button.setDisabled(true);
+					try {
+						const result = await createAiProvider(this.plugin.settings).testConnection();
+						if (result.ok) {
+							new Notice(i18n.t('settings.localAiTestConnection.success', {
+								latency: result.latencyMs ?? 0,
+							}));
+						} else {
+							showPersistentErrorNotice(
+								i18n.t('settings.localAiTestConnection.modelUnavailable'),
+								i18n.t('notices.dismiss')
+							);
+						}
+					} catch (error) {
+						const message = getLocalizedAiProviderError(error, (key) => i18n.t(key));
+						showPersistentErrorNotice(
+							i18n.t('settings.localAiTestConnection.failed', { message }),
+							i18n.t('notices.dismiss')
+						);
+					} finally {
+						button.setDisabled(false);
+					}
+				}));
+	}
+
 	private renderAiSettings(containerEl: HTMLElement): void {
 		const { i18n } = this.plugin;
 
@@ -463,8 +636,9 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 				dropdown
 					.addOption('openai', i18n.t('settings.aiProvider.openai'))
 					.addOption('deepseek', i18n.t('settings.aiProvider.deepseek'))
+					.addOption('local', i18n.t('settings.aiProvider.local'))
 					.setValue(this.plugin.settings.aiProvider)
-					.onChange(async (value: 'openai' | 'deepseek') => {
+					.onChange(async (value: AiProviderId) => {
 						this.plugin.settings.aiProvider = value;
 						await this.plugin.saveSettings();
 						this.renderSettings();
@@ -503,7 +677,7 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 							await this.plugin.saveSettings();
 						});
 				});
-		} else {
+		} else if (this.plugin.settings.aiProvider === 'deepseek') {
 			new Setting(containerEl)
 				.setName(i18n.t('settings.deepseekApiKey.name'))
 				.setDesc(i18n.t('settings.deepseekApiKey.desc'))
@@ -545,6 +719,8 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 							await this.plugin.saveSettings();
 						})
 				);
+		} else {
+			this.renderLocalAiSettings(containerEl);
 		}
 
 		const clientPromptSetting = new Setting(containerEl)

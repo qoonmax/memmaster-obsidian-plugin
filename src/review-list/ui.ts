@@ -4,7 +4,8 @@ import { getFlashcardsForReview } from '../core/finder';
 import { PLUGIN_EVENTS } from '../core/events';
 import { getTestsForReview, TestMetadata } from '../core/tests';
 import { updateTestMetadata } from '../core/scheduler';
-import { editTestWithAi, hasProviderApiKey } from '../core/test-generator';
+import { editTestWithAi, isAiProviderConfigured } from '../core/test-generator';
+import { showPersistentErrorNotice } from '../error-notice';
 
 type ReviewMode = 'cards' | 'tests';
 type SortOrder = 'oldest-first' | 'newest-first';
@@ -454,10 +455,10 @@ export default class ReviewListView extends ItemView {
 		const actions = testCard.createDiv({ cls: 'mm-test-actions' });
 		const editorId = `mm-test-edit-${this.renderRequestId}`;
 		const editorInputId = `${editorId}-input`;
-		const missingApiKeyHintId = `${editorId}-missing-api-key`;
-		const canUseAi = hasProviderApiKey(this.plugin);
+		const missingProviderHintId = `${editorId}-missing-provider`;
+		const canUseAi = isAiProviderConfigured(this.plugin);
 		const editActionLabel = this.plugin.i18n.t('reviewList.editTestWithAi');
-		const missingApiKeyHint = this.plugin.i18n.t('reviewList.editTestMissingApiKey');
+		const missingProviderHint = this.plugin.i18n.t('reviewList.editTestProviderNotConfigured');
 		const editAction = actions.createEl('button', {
 			cls: `mm-test-edit-link${canUseAi ? '' : ' is-disabled'}`,
 			text: editActionLabel,
@@ -467,16 +468,16 @@ export default class ReviewListView extends ItemView {
 				'aria-controls': editorId,
 				'aria-disabled': canUseAi ? 'false' : 'true',
 				...(canUseAi ? {} : {
-					'aria-describedby': missingApiKeyHintId,
-					'data-tooltip': missingApiKeyHint,
+					'aria-describedby': missingProviderHintId,
+					'data-tooltip': missingProviderHint,
 				}),
 			},
 		});
 		if (!canUseAi) {
 			actions.createSpan({
 				cls: 'mm-screen-reader-only',
-				text: missingApiKeyHint,
-				attr: { id: missingApiKeyHintId },
+				text: missingProviderHint,
+				attr: { id: missingProviderHintId },
 			});
 		}
 		const deleteAction = actions.createEl('a', {
@@ -582,7 +583,8 @@ export default class ReviewListView extends ItemView {
 				setSubmitting(false);
 				editInput.focus();
 				const message = error instanceof Error ? error.message : String(error);
-				new Notice(this.plugin.i18n.t('notices.testEditFailed', { message }));
+				const localizedMessage = this.plugin.i18n.t('notices.testEditFailed', { message });
+				showPersistentErrorNotice(localizedMessage, this.plugin.i18n.t('notices.dismiss'));
 			}
 		};
 
@@ -592,10 +594,12 @@ export default class ReviewListView extends ItemView {
 			}
 
 			const isOpening = editor.hasClass('mm-hidden');
-			editor.toggleClass('mm-hidden', !isOpening);
-			editAction.setAttribute('aria-expanded', isOpening ? 'true' : 'false');
 			if (isOpening) {
+				editor.removeClass('mm-hidden');
+				editAction.setAttribute('aria-expanded', 'true');
 				editInput.focus();
+			} else {
+				closeEditor();
 			}
 		});
 		cancelEditButton.addEventListener('click', closeEditor);
@@ -697,7 +701,10 @@ export default class ReviewListView extends ItemView {
 			deleteAction.removeAttribute('aria-disabled');
 			deleteAction.setText(this.plugin.i18n.t('reviewList.deleteTest'));
 			const message = error instanceof Error ? error.message : String(error);
-			new Notice(this.plugin.i18n.t('notices.testDeleteFailed', { message }));
+			showPersistentErrorNotice(
+				this.plugin.i18n.t('notices.testDeleteFailed', { message }),
+				this.plugin.i18n.t('notices.dismiss')
+			);
 		}
 	}
 

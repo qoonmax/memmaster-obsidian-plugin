@@ -59,14 +59,15 @@
     },
     "aiProvider": {
       "name": "Нейросеть для генерации",
-      "desc": "Выберите провайдера, чей API-ключ будет использоваться",
+      "desc": "Выберите провайдера для всех операций генерации и редактирования с AI",
       "openai": "OpenAI",
-      "deepseek": "DeepSeek"
+      "deepseek": "DeepSeek",
+      "local": "Local AI"
     },
     "aiHeading": "AI-провайдер",
     "aiWarning": {
       "title": "AI-провайдер не настроен",
-      "desc": "Для работы тестов нужен API-ключ {{provider}}. Добавьте его на вкладке AI, чтобы создавать и редактировать тесты.",
+      "desc": "Провайдер {{provider}} настроен не полностью. Заполните его настройки на вкладке AI, чтобы создавать и редактировать тесты.",
       "action": "Настроить AI"
     },
     "openaiApiKey": {
@@ -90,6 +91,46 @@
     "deepseekThinkingEnabled": {
       "name": "Thinking mode DeepSeek",
       "desc": "Разрешить DeepSeek рассуждать перед финальным JSON. Это может улучшить качество, но запрос может стать медленнее и использовать больше output-токенов."
+    },
+    "localAiBaseUrl": {
+      "name": "Адрес сервера",
+      "desc": "Базовый адрес OpenAI-compatible API на этом компьютере, в локальной сети или за reverse proxy",
+      "placeholder": "http://127.0.0.1:11434/v1"
+    },
+    "localAiModel": {
+      "name": "Модель",
+      "desc": "Введите имя локальной модели вручную или выберите загруженную подсказку",
+      "placeholder": "qwen3:8b"
+    },
+    "localAiLoadModels": {
+      "name": "Доступные модели",
+      "desc": "Загрузить подсказки моделей с сервера. Если endpoint не поддерживается, модель по-прежнему можно ввести вручную.",
+      "action": "Загрузить модели",
+      "success": "Загружено моделей: {{count}}",
+      "empty": "Сервер не вернул моделей; модель всё ещё можно ввести вручную",
+      "failed": "Не удалось загрузить модели: {{message}}"
+    },
+    "localAiLoadedModel": {
+      "name": "Загруженная модель",
+      "desc": "Выберите одну из {{count}} моделей, которые вернул сервер",
+      "placeholder": "Выберите модель"
+    },
+    "localAiApiKey": {
+      "name": "API-ключ (необязательно)",
+      "desc": "Необязательный Bearer-токен для защищённого локального endpoint",
+      "placeholder": "Необязательно"
+    },
+    "localAiTimeout": {
+      "name": "Таймаут запроса",
+      "desc": "Максимальная длительность запроса в секундах ({{min}}–{{max}})"
+    },
+    "localAiTestConnection": {
+      "name": "Подключение",
+      "desc": "Проверить Local AI endpoint и выбранную модель",
+      "action": "Проверить подключение",
+      "success": "Подключение установлено ({{latency}} мс)",
+      "modelUnavailable": "Endpoint доступен, но выбранная модель не найдена",
+      "failed": "Не удалось подключиться: {{message}}"
     },
     "testClientPrompt": {
       "name": "Клиентский промпт",
@@ -154,7 +195,7 @@
     "chooseAnswer": "Выберите ответ",
     "testExplanation": "Пояснение",
     "editTestWithAi": "Исправить с AI",
-    "editTestMissingApiKey": "Добавьте API-ключ в настройках",
+    "editTestProviderNotConfigured": "Настройте выбранного AI-провайдера",
     "editTestPromptLabel": "Что нужно исправить?",
     "editTestPromptDescription": "Опишите проблему или желаемый результат. Исходная карточка и текущий тест будут добавлены автоматически.",
     "editTestPromptPlaceholder": "Например: правильными могут быть два ответа. Сделай варианты однозначными, сохранив тему вопроса.",
@@ -169,6 +210,7 @@
     "deleteTestConfirm": "Удалить тест «{{name}}»? Он будет перемещен в корзину согласно настройкам Obsidian."
   },
   "notices": {
+    "dismiss": "Закрыть уведомление",
     "notAFlashcard": "Этот документ не является карточкой",
     "noActiveFile": "Нет активного файла",
     "flashcardCreated": "Документ отмечен как карточка",
@@ -179,7 +221,7 @@
     "legacyStateReset": "Сброшен стейт интервального повторения для старых элементов MemMaster: {{count}}.",
     "cardUpdated": "Карточка обновлена: следующее повторение {{date}}",
     "testsDisabled": "Тесты выключены в настройках",
-    "missingApiKey": "Добавьте API-ключ для выбранной нейросети в настройках",
+    "providerNotConfigured": "Настройте выбранного AI-провайдера",
     "testGenerationStarted": "Генерирую тесты...",
     "testGenerationFailed": "Не удалось сгенерировать тесты: {{message}}",
     "testsGenerated": "Сгенерировано тестов: {{count}}",
@@ -190,6 +232,20 @@
     "testEditSourceMissing": "Не удалось найти исходную карточку этого теста",
     "testEditInvalidResponse": "Нейросеть не вернула ровно один корректный исправленный тест",
     "testDeleted": "Тест удален",
-    "testDeleteFailed": "Не удалось удалить тест: {{message}}"
+    "testDeleteFailed": "Не удалось удалить тест: {{message}}",
+    "aiProviderErrors": {
+      "invalid_configuration": "Выбранный AI-провайдер настроен некорректно",
+      "connection_failed": "Не удалось подключиться к AI-провайдеру",
+      "request_timeout": "Истёк таймаут запроса к AI-провайдеру",
+      "request_cancelled": "Запрос к AI-провайдеру отменён",
+      "authentication_failed": "AI-провайдер отклонил данные авторизации",
+      "model_not_found": "Выбранная AI-модель не найдена",
+      "context_length_exceeded": "Исходная карточка слишком велика для выбранной модели",
+      "output_limit_exceeded": "AI-модель израсходовала все output-токены до формирования финального ответа",
+      "unsupported_feature": "AI-провайдер не поддерживает эту операцию",
+      "empty_response": "AI-провайдер вернул пустой ответ",
+      "invalid_response": "AI-провайдер вернул некорректный ответ",
+      "provider_error": "AI-провайдер вернул ошибку"
+    }
   }
 }
