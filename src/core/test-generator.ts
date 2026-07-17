@@ -127,16 +127,22 @@ async function getExistingTestQuestions(plugin: MemMasterPlugin, sourceFile: TFi
 }
 
 export async function generateTestsFromCard(plugin: MemMasterPlugin, sourceFile: TFile): Promise<number> {
+	const getNoticeLink = () => ({
+		text: plugin.i18n.t('notices.testGenerationTarget', { name: sourceFile.basename }),
+		href: sourceFile.path,
+		onClick: () => plugin.app.workspace.openLinkText(sourceFile.path, '/', false),
+	});
+
 	if (!plugin.settings.testsEnabled) {
 		const message = plugin.i18n.t('notices.testsDisabled');
-		showPersistentErrorNotice(message, plugin.i18n.t('notices.dismiss'));
+		showPersistentErrorNotice(message, plugin.i18n.t('notices.dismiss'), getNoticeLink());
 		return 0;
 	}
 
 	const provider = createAiProvider(plugin.settings);
 	if (!provider.isConfigured()) {
 		const message = plugin.i18n.t('notices.providerNotConfigured');
-		showPersistentErrorNotice(message, plugin.i18n.t('notices.dismiss'));
+		showPersistentErrorNotice(message, plugin.i18n.t('notices.dismiss'), getNoticeLink());
 		return 0;
 	}
 
@@ -163,7 +169,7 @@ export async function generateTestsFromCard(plugin: MemMasterPlugin, sourceFile:
 	} catch (error) {
 		const message = getLocalizedAiProviderError(error, (key) => plugin.i18n.t(key));
 		const localizedMessage = plugin.i18n.t('notices.testGenerationFailed', { message });
-		showPersistentErrorNotice(localizedMessage, plugin.i18n.t('notices.dismiss'));
+		showPersistentErrorNotice(localizedMessage, plugin.i18n.t('notices.dismiss'), getNoticeLink());
 		return 0;
 	}
 }

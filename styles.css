@@ -1072,9 +1072,25 @@
 }
 
 .mm-error-notice-message {
+    display: flex;
     flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
     min-width: 0;
     line-height: 1.4;
+}
+
+.mm-error-notice-link {
+    color: var(--text-normal);
+    text-decoration-line: underline;
+    text-decoration-thickness: from-font;
+    text-underline-offset: 0.15em;
+}
+
+.mm-error-notice-link:hover,
+.mm-error-notice-link:focus-visible {
+    color: var(--text-error);
 }
 
 button.mm-error-notice-close {

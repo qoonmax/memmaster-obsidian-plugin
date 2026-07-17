@@ -584,7 +584,11 @@ export default class ReviewListView extends ItemView {
 				editInput.focus();
 				const message = error instanceof Error ? error.message : String(error);
 				const localizedMessage = this.plugin.i18n.t('notices.testEditFailed', { message });
-				showPersistentErrorNotice(localizedMessage, this.plugin.i18n.t('notices.dismiss'));
+				showPersistentErrorNotice(localizedMessage, this.plugin.i18n.t('notices.dismiss'), {
+					text: this.plugin.i18n.t('notices.testEditTarget', { name: metadata.file.basename }),
+					href: metadata.file.path,
+					onClick: () => this.app.workspace.openLinkText(metadata.file.path, '/', false),
+				});
 			}
 		};
 
