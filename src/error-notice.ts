@@ -49,6 +49,7 @@ export function showPersistentErrorNotice(
 	fragment.appendChild(content);
 
 	const notice = new Notice(fragment, 0);
+	content.closest('.notice')?.classList.add('mm-error-notice');
 	closeButton.addEventListener('click', () => notice.hide());
 	return notice;
 }

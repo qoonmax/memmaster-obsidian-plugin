@@ -54,6 +54,10 @@ export default class ReviewListView extends ItemView {
 		return this.plugin.i18n.t('reviewList.viewTitle');
 	}
 
+	showCards(): void {
+		this.activeMode = 'cards';
+	}
+
 	// New method to render content
 	async renderContent(): Promise<void> {
 		const renderRequestId = ++this.renderRequestId;
@@ -783,7 +787,8 @@ export default class ReviewListView extends ItemView {
 	}
 
 	private async openCardFile(filePath: string): Promise<void> {
-		await this.app.workspace.openLinkText(filePath, '/', false);
+		this.plugin.rememberReviewListLeaf(this.leaf);
+		await this.app.workspace.openLinkText(filePath, '/', 'tab');
 		// Wait for file to open and switch to preview mode if setting is enabled
 		if (this.plugin.settings.openInPreviewMode) {
 			window.setTimeout(() => {

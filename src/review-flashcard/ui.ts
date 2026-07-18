@@ -1,6 +1,5 @@
 import { TFile, MarkdownView, setIcon } from 'obsidian';
 import MemMasterPlugin from '../main';
-import { updateCardMetadata } from '../core/scheduler';
 import { extractMetadata, isCardDueForReview, isFileFlashcard } from '../core/finder';
 import { sleep } from '../core/utils';
 import { generateTestsFromCard } from '../core/test-generator';
@@ -84,7 +83,7 @@ export function createButtonContainer(file: TFile, plugin: MemMasterPlugin, cont
 
 		void (async () => {
 			try {
-				await updateCardMetadata(plugin, file, rating);
+				await plugin.markCardWithRating(file, rating);
 			} finally {
 				isReviewSubmitting = false;
 				difficultyButtons.forEach((button) => {
