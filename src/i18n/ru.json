@@ -9,6 +9,7 @@
     "markAsGood": "Отметить текущую карточку как Хорошо",
     "markAsEasy": "Отметить текущую карточку как Легко",
     "makeFlashcard": "Сделать текущий документ карточкой",
+    "createFlashcardFromSelection": "Создать карточку из выделения",
     "clearMemMasterMetadata": "Очистить метаданные MemMaster в текущем документе"
   },
   "settings": {
@@ -218,6 +219,9 @@
     "movedToFolder": "Перемещено в папку: {{folder}}",
     "alreadyFlashcard": "Этот документ уже является карточкой",
     "memMasterMetadataCleared": "Все метаданные MemMaster удалены из этого документа.",
+    "noTextSelected": "Текст не выделен",
+    "flashcardCreatedFromSelection": "Карточка создана: {{name}}",
+    "flashcardFromSelectionFailed": "Не удалось создать карточку: {{message}}",
     "legacyStateReset": "Сброшен стейт интервального повторения для старых элементов MemMaster: {{count}}.",
     "cardUpdated": "Карточка обновлена: следующее повторение {{date}}",
     "testsDisabled": "Тесты выключены в настройках",
@@ -249,5 +253,8 @@
       "invalid_response": "AI-провайдер вернул некорректный ответ",
       "provider_error": "AI-провайдер вернул ошибку"
     }
+  },
+  "flashcardCreation": {
+    "defaultName": "Новая карточка"
   }
 }

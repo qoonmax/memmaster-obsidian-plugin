@@ -1,4 +1,4 @@
-import {App, ItemView, WorkspaceLeaf, MarkdownView, Modal, Notice, setIcon} from 'obsidian';
+import {App, ItemView, WorkspaceLeaf, MarkdownView, Modal, Notice, setIcon, TFile} from 'obsidian';
 import MemMasterPlugin from '../main';
 import { getFlashcardsForReview } from '../core/finder';
 import { PLUGIN_EVENTS } from '../core/events';
@@ -40,6 +40,7 @@ export default class ReviewListView extends ItemView {
 	private documentClickHandler: (() => void) | null = null; // Handler reference for cleanup
 	private documentClickHandlerDocument: Document | null = null;
 	private renderRequestId = 0;
+	private reviewCardLeaf: WorkspaceLeaf | null = null;
 
 	constructor(leaf: WorkspaceLeaf, plugin: MemMasterPlugin) {
 		super(leaf);
@@ -788,7 +789,22 @@ export default class ReviewListView extends ItemView {
 
 	private async openCardFile(filePath: string): Promise<void> {
 		this.plugin.rememberReviewListLeaf(this.leaf);
-		await this.app.workspace.openLinkText(filePath, '/', 'tab');
+		const file = this.app.vault.getAbstractFileByPath(filePath);
+
+		if (!(file instanceof TFile)) {
+			await this.app.workspace.openLinkText(filePath, '/', 'tab');
+			return;
+		}
+
+		const markdownLeaves = this.app.workspace.getLeavesOfType('markdown');
+		const leaf = this.reviewCardLeaf && markdownLeaves.includes(this.reviewCardLeaf)
+			? this.reviewCardLeaf
+			: this.app.workspace.getLeaf('tab');
+
+		this.reviewCardLeaf = leaf;
+		await leaf.openFile(file);
+		this.plugin.rememberReviewCardLeaf(leaf);
+		await this.app.workspace.revealLeaf(leaf);
 		// Wait for file to open and switch to preview mode if setting is enabled
 		if (this.plugin.settings.openInPreviewMode) {
 			window.setTimeout(() => {

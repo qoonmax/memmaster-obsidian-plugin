@@ -11,6 +11,7 @@ const compiled = await build({
 			"export { LocalAiProvider } from './src/ai/providers/local-ai-provider';",
 			"export { OpenAiProvider } from './src/ai/providers/openai-provider';",
 			"export { buildLocalAiApiUrl, normalizeLocalAiBaseUrl } from './src/ai/shared/local-ai-url';",
+			"export { createFlashcardFromSelection } from './src/core/selection-flashcard';",
 			"export { buildTestContent, replaceTestDataInContent } from './src/core/tests';",
 			"export { DEFAULT_SETTINGS } from './src/settings/storage';",
 		].join('\n'),
@@ -33,6 +34,8 @@ const compiled = await build({
 			pluginBuild.onLoad({ filter: /.*/, namespace: 'obsidian-stub' }, () => ({
 				contents: [
 					"export class Plugin {}",
+					"export class TFolder {}",
+					"export function normalizePath(path) { return path.replace(/\\\\/g, '/').replace(/\\/{2,}/g, '/'); }",
 					"export function requestUrl() { throw new Error('Unexpected default request executor call'); }",
 				].join('\n'),
 				loader: 'js',
@@ -50,6 +53,7 @@ const {
 	buildLocalAiApiUrl,
 	buildTestContent,
 	createAiProvider,
+	createFlashcardFromSelection,
 	normalizeLocalAiBaseUrl,
 	replaceTestDataInContent,
 } = await import(moduleUrl);
@@ -333,6 +337,43 @@ test('writes the local provider only for new tests and preserves existing edit f
 	assert.match(revisedContent, /memmaster-fsrs-state: New/);
 	assert.match(revisedContent, /memmaster-next-review: 2026-01-02T03:04:05.000Z/);
 	assert.match(revisedContent, /# What is the revised question\?/);
+});
+
+test('preserves meaningful indentation when creating a flashcard from a selection', async () => {
+	let createdContent = '';
+	const sourceFile = {
+		basename: 'Source',
+		parent: { path: '/' },
+	};
+	const plugin = {
+		settings: {
+			sourceMode: 'tag',
+			tagName: 'flashcard',
+		},
+		i18n: {
+			t: (key) => key,
+		},
+		events: {
+			trigger: () => undefined,
+		},
+		app: {
+			vault: {
+				getAbstractFileByPath: (path) => path === 'Source.md' ? sourceFile : null,
+				create: async (path, content) => {
+					createdContent = content;
+					return { basename: path.replace(/\.md$/, '') };
+				},
+			},
+		},
+	};
+
+	await createFlashcardFromSelection(
+		plugin,
+		'\n    const first = 1;\n    const second = 2;\n',
+		sourceFile
+	);
+
+	assert.equal(createdContent, '#flashcard\n\n    const first = 1;\n    const second = 2;');
 });
 
 test('works end-to-end with a mock OpenAI-compatible server on 127.0.0.1', async () => {

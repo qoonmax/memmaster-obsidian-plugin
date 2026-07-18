@@ -12,6 +12,7 @@ A simple yet powerful spaced repetition plugin that helps you memorize your Obsi
 ## Features
 
 - **Turn any note into a flashcard** — by tag or folder
+- **Create from selection** — turn selected editor text into a new flashcard from the context menu
 - **Review list** — shows all cards due for review now, sorted by urgency
 - **Difficulty rating** — mark cards as Again, Hard, Good, or Easy
 - **FSRS scheduling** — calculates adaptive review intervals with the Free Spaced Repetition Scheduler
@@ -64,6 +65,7 @@ MemMaster stores review metadata, generated tests, and plugin settings in your O
 |---------|-------------|
 | `Open Review List View` | Open the review panel |
 | `Make current document a flashcard` | Convert current note to flashcard |
+| `Create flashcard from selection` | Create and open a new flashcard from selected editor text |
 | `Clear MemMaster metadata from current document` | Remove all `memmaster-*` frontmatter fields from the current note |
 | `Mark current card as Again/Hard/Good/Easy` | Rate card recall |
 | `Generate test` button | Generate AI tests from the current flashcard |

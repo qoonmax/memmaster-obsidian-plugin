@@ -9,6 +9,7 @@
     "markAsGood": "Mark current card as Good",
     "markAsEasy": "Mark current card as Easy",
     "makeFlashcard": "Make current document a flashcard",
+    "createFlashcardFromSelection": "Create flashcard from selection",
     "clearMemMasterMetadata": "Clear MemMaster metadata from current document"
   },
   "settings": {
@@ -218,6 +219,9 @@
     "movedToFolder": "Moved to folder: {{folder}}",
     "alreadyFlashcard": "This document is already a flashcard",
     "memMasterMetadataCleared": "All MemMaster metadata cleared from this document.",
+    "noTextSelected": "No text selected",
+    "flashcardCreatedFromSelection": "Flashcard created: {{name}}",
+    "flashcardFromSelectionFailed": "Could not create flashcard: {{message}}",
     "legacyStateReset": "Reset spaced repetition state for {{count}} legacy MemMaster items.",
     "cardUpdated": "Updated card: next review on {{date}}",
     "testsDisabled": "Tests are disabled in settings",
@@ -249,5 +253,8 @@
       "invalid_response": "The AI provider returned an invalid response",
       "provider_error": "The AI provider returned an error"
     }
+  },
+  "flashcardCreation": {
+    "defaultName": "New flashcard"
   }
 }
