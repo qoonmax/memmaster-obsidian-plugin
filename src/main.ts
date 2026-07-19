@@ -1,4 +1,4 @@
-import { Events, MarkdownView, Plugin, TFile, Notice } from 'obsidian';
+import { Events, MarkdownView, Plugin, TFile, Notice, WorkspaceLeaf } from 'obsidian';
 import { MemMasterPluginSettings } from './settings/storage';
 import { loadSettings, saveSettings } from './settings/storage';
 import MemMasterPluginSettingTab from './settings/ui';
@@ -8,12 +8,15 @@ import { I18n } from './i18n/i18n';
 import { clearAllMemMasterMetadata, resetLegacyReviewMetadataToFsrs, updateCardMetadata, makeFlashcard } from './core/scheduler';
 import { isFileFlashcard } from './core/finder';
 import { sleep } from './core/utils';
+import { createFlashcardFromSelection } from './core/selection-flashcard';
 
 const FSRS_MIGRATION_VERSION = '1.1.0';
 
 export default class MemMasterPlugin extends Plugin {
 	settings: MemMasterPluginSettings;
 	private observer: MutationObserver;
+	private reviewListReturnLeaf: WorkspaceLeaf | null = null;
+	private reviewCardLeaf: WorkspaceLeaf | null = null;
 	public events: Events;
 	public i18n: I18n;
 
@@ -97,7 +100,7 @@ export default class MemMasterPlugin extends Plugin {
 
 		// Rest of the code...
 		this.addRibbonIcon('square-library', this.i18n.t('ribbonIcon.openReviewFlashcards'), () => {
-			void this.activateView();
+			void this.activateReviewListView();
 		});
 
 		this.registerView(
@@ -109,7 +112,7 @@ export default class MemMasterPlugin extends Plugin {
 			id: 'open-review-list-view',
 			name: this.i18n.t('commands.openReviewListView'),
 			callback: () => {
-				void this.activateView();
+				void this.activateReviewListView();
 			},
 		});
 
@@ -190,6 +193,31 @@ export default class MemMasterPlugin extends Plugin {
 		});
 
 		this.addCommand({
+			id: 'create-flashcard-from-selection',
+			name: this.i18n.t('commands.createFlashcardFromSelection'),
+			icon: 'square-library',
+			editorCallback: (editor, context) => {
+				void this.createSelectionFlashcard(editor.getSelection(), context.file);
+			},
+		});
+
+		this.registerEvent(
+			this.app.workspace.on('editor-menu', (menu, editor, context) => {
+				const selection = editor.getSelection();
+				if (!selection.trim()) {
+					return;
+				}
+
+				menu.addItem((item) => item
+					.setTitle(this.i18n.t('commands.createFlashcardFromSelection'))
+					.setIcon('square-library')
+					.onClick(() => {
+						void this.createSelectionFlashcard(selection, context.file);
+					}));
+			})
+		);
+
+		this.addCommand({
 			id: 'clear-metadata',
 			name: this.i18n.t('commands.clearMemMasterMetadata'),
 			checkCallback: (checking: boolean) => {
@@ -213,7 +241,46 @@ export default class MemMasterPlugin extends Plugin {
 	}
 
 
-	private async activateView(): Promise<void> {
+	rememberReviewListLeaf(leaf: WorkspaceLeaf): void {
+		this.reviewListReturnLeaf = leaf;
+	}
+
+	rememberReviewCardLeaf(leaf: WorkspaceLeaf): void {
+		this.reviewCardLeaf = leaf;
+	}
+
+	private closeReviewCardLeaf(file: TFile): void {
+		const leaf = this.reviewCardLeaf;
+		if (!leaf) {
+			return;
+		}
+
+		if (!this.app.workspace.getLeavesOfType('markdown').includes(leaf)) {
+			this.reviewCardLeaf = null;
+			return;
+		}
+
+		if (leaf.view instanceof MarkdownView && leaf.view.file?.path === file.path) {
+			this.reviewCardLeaf = null;
+			leaf.detach();
+		}
+	}
+
+	async activateReviewListView(showCards = false): Promise<void> {
+		const reviewListLeaves = this.app.workspace.getLeavesOfType(ReviewListView.VIEW_TYPE);
+		const preferredLeaf = this.reviewListReturnLeaf && reviewListLeaves.includes(this.reviewListReturnLeaf)
+			? this.reviewListReturnLeaf
+			: reviewListLeaves[0];
+
+		if (preferredLeaf) {
+			this.reviewListReturnLeaf = preferredLeaf;
+			if (showCards && preferredLeaf.view instanceof ReviewListView) {
+				preferredLeaf.view.showCards();
+			}
+			await this.app.workspace.revealLeaf(preferredLeaf);
+			return;
+		}
+
 		const leaf = this.app.workspace.getLeaf(true);
 
 		await leaf.setViewState({
@@ -221,6 +288,7 @@ export default class MemMasterPlugin extends Plugin {
 			active: true,
 		});
 
+		this.reviewListReturnLeaf = leaf;
 		await this.app.workspace.revealLeaf(leaf);
 	}
 
@@ -246,7 +314,7 @@ export default class MemMasterPlugin extends Plugin {
 		}
 	}
 
-	private async markCardWithRating(file: TFile, rating: 'again' | 'hard' | 'good' | 'easy') {
+	async markCardWithRating(file: TFile, rating: 'again' | 'hard' | 'good' | 'easy'): Promise<void> {
 		// Check if the file is a flashcard
 		const isFlashcard = await isFileFlashcard(this, file);
 		
@@ -257,10 +325,23 @@ export default class MemMasterPlugin extends Plugin {
 
 		// Update card metadata
 		await updateCardMetadata(this, file, rating);
+		this.closeReviewCardLeaf(file);
+		await this.activateReviewListView(true);
 	}
 
 	private async makeDocumentFlashcard(file: TFile) {
 		// Try to make the document a flashcard
 		await makeFlashcard(this, file);
+	}
+
+	private async createSelectionFlashcard(selection: string, sourceFile: TFile | null): Promise<void> {
+		try {
+			const file = await createFlashcardFromSelection(this, selection, sourceFile);
+			new Notice(this.i18n.t('notices.flashcardCreatedFromSelection', { name: file.basename }));
+			await this.app.workspace.getLeaf(true).openFile(file);
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			new Notice(this.i18n.t('notices.flashcardFromSelectionFailed', { message }));
+		}
 	}
 }

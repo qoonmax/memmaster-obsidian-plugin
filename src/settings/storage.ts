@@ -1,6 +1,11 @@
 import {Plugin} from 'obsidian';
+import type { AiProviderId } from '../ai/ai-provider-types';
+import {
+	MAX_LOCAL_AI_TIMEOUT_SECONDS,
+	MIN_LOCAL_AI_TIMEOUT_SECONDS,
+} from '../ai/local-ai-config';
 
-interface MemMasterPluginSettings {
+export interface MemMasterPluginSettings {
 	fsrsMigrationVersion: string;
 	sourceMode: 'tag' | 'folder';
 	tagName: string;
@@ -9,12 +14,16 @@ interface MemMasterPluginSettings {
 	openInPreviewMode: boolean;
 	testsEnabled: boolean;
 	autoGenerateTestsOnFirstReview: boolean;
-	aiProvider: 'openai' | 'deepseek';
+	aiProvider: AiProviderId;
 	openaiApiKey: string;
 	openaiModel: string;
 	deepseekApiKey: string;
 	deepseekModel: string;
 	deepseekThinkingEnabled: boolean;
+	localAiBaseUrl: string;
+	localAiModel: string;
+	localAiApiKey: string;
+	localAiTimeoutSeconds: number;
 	testsFolderName: string;
 	testClientPrompt: string;
 }
@@ -72,9 +81,30 @@ const DEFAULT_SETTINGS: MemMasterPluginSettings = {
 	deepseekApiKey: '',
 	deepseekModel: DEEPSEEK_MODEL_OPTIONS[0],
 	deepseekThinkingEnabled: false,
+	localAiBaseUrl: 'http://127.0.0.1:11434/v1',
+	localAiModel: '',
+	localAiApiKey: '',
+	localAiTimeoutSeconds: 120,
 	testsFolderName: 'memmaster_tests',
 	testClientPrompt: DEFAULT_TEST_CLIENT_PROMPT,
 };
+
+function normalizeAiProvider(value: AiProviderId | undefined): AiProviderId {
+	return value === 'openai' || value === 'deepseek' || value === 'local'
+		? value
+		: DEFAULT_SETTINGS.aiProvider;
+}
+
+export function normalizeLocalAiTimeoutSeconds(value: number | undefined): number {
+	if (typeof value !== 'number' || !Number.isFinite(value)) {
+		return DEFAULT_SETTINGS.localAiTimeoutSeconds;
+	}
+
+	return Math.min(
+		MAX_LOCAL_AI_TIMEOUT_SECONDS,
+		Math.max(MIN_LOCAL_AI_TIMEOUT_SECONDS, Math.round(value))
+	);
+}
 
 function normalizePromptForComparison(prompt: string): string {
 	return prompt.replace(/\r\n/g, '\n').trim();
@@ -109,12 +139,16 @@ async function loadSettings(plugin: Plugin): Promise<MemMasterPluginSettings> {
 		openInPreviewMode: data?.openInPreviewMode ?? DEFAULT_SETTINGS.openInPreviewMode,
 		testsEnabled: data?.testsEnabled ?? DEFAULT_SETTINGS.testsEnabled,
 		autoGenerateTestsOnFirstReview: data?.autoGenerateTestsOnFirstReview ?? DEFAULT_SETTINGS.autoGenerateTestsOnFirstReview,
-		aiProvider: data?.aiProvider ?? DEFAULT_SETTINGS.aiProvider,
+		aiProvider: normalizeAiProvider(data?.aiProvider),
 		openaiApiKey: data?.openaiApiKey ?? DEFAULT_SETTINGS.openaiApiKey,
 		openaiModel: data?.openaiModel?.trim() ? data.openaiModel : DEFAULT_SETTINGS.openaiModel,
 		deepseekApiKey: data?.deepseekApiKey ?? DEFAULT_SETTINGS.deepseekApiKey,
 		deepseekModel: data?.deepseekModel?.trim() ? data.deepseekModel : DEFAULT_SETTINGS.deepseekModel,
 		deepseekThinkingEnabled: data?.deepseekThinkingEnabled ?? DEFAULT_SETTINGS.deepseekThinkingEnabled,
+		localAiBaseUrl: data?.localAiBaseUrl ?? DEFAULT_SETTINGS.localAiBaseUrl,
+		localAiModel: data?.localAiModel ?? DEFAULT_SETTINGS.localAiModel,
+		localAiApiKey: data?.localAiApiKey ?? DEFAULT_SETTINGS.localAiApiKey,
+		localAiTimeoutSeconds: normalizeLocalAiTimeoutSeconds(data?.localAiTimeoutSeconds),
 		testsFolderName: data?.testsFolderName?.trim() ? data.testsFolderName : DEFAULT_SETTINGS.testsFolderName,
 		testClientPrompt: normalizeTestClientPrompt(data?.testClientPrompt),
 	};
@@ -124,7 +158,6 @@ async function saveSettings(plugin: Plugin, settings: MemMasterPluginSettings): 
 	await plugin.saveData(settings);
 }
 
-export type { MemMasterPluginSettings };
 export {
 	DEEPSEEK_MODEL_OPTIONS,
 	DEFAULT_SETTINGS,

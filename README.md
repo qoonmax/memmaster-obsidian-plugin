@@ -12,11 +12,13 @@ A simple yet powerful spaced repetition plugin that helps you memorize your Obsi
 ## Features
 
 - **Turn any note into a flashcard** — by tag or folder
+- **Create from selection** — turn selected editor text into a new flashcard from the context menu
 - **Review list** — shows all cards due for review now, sorted by urgency
 - **Difficulty rating** — mark cards as Again, Hard, Good, or Easy
 - **FSRS scheduling** — calculates adaptive review intervals with the Free Spaced Repetition Scheduler
 - **AI-generated tests** — generate multiple-choice tests and quizzes from flashcards
-- **OpenAI and DeepSeek support** — choose an AI provider and model for test generation
+- **AI-assisted test editing** — describe what is wrong and let AI revise the current test without resetting its review progress
+- **OpenAI, DeepSeek, and Local AI support** — use a cloud provider or an OpenAI-compatible server such as Ollama, LM Studio, LocalAI, or llama.cpp
 - **Tests review mode** — answer generated tests in a dedicated review flow with explanations
 - **Markdown test files** — generated tests are saved in your vault and linked to source cards
 - **Character count warning** — helps keep flashcard notes focused and easy to review
@@ -29,8 +31,8 @@ A simple yet powerful spaced repetition plugin that helps you memorize your Obsi
 1. Mark a note as a flashcard by command, tag, or folder.
 2. The plugin adds metadata to track your review progress.
 3. Review cards when they're due and rate each card as Again, Hard, Good, or Easy.
-4. Optionally generate AI tests from a flashcard using OpenAI or DeepSeek.
-5. Review generated tests in the Tests mode and choose the correct answer.
+4. Optionally generate AI tests from a flashcard using OpenAI, DeepSeek, or a Local AI endpoint.
+5. Review generated tests in the Tests mode, fix them with AI when needed, and choose the correct answer.
 6. Cards and tests are rescheduled by FSRS based on the current memory state and your rating or answer.
 7. Due cards and tests return to the review queue when their scheduled review time arrives.
 
@@ -42,9 +44,23 @@ When upgrading from the legacy stage-based scheduler to FSRS, MemMaster resets o
 
 ## AI Tests
 
-MemMaster can generate as many multiple-choice tests as the model decides are necessary for a source flashcard. Tests use OpenAI or DeepSeek, are saved as Markdown files in your vault, and include the question, answer options, correct answer, explanation, source card link, review time, and FSRS state.
+MemMaster can generate as many multiple-choice tests as the model decides are necessary for a source flashcard. Tests use the AI provider selected in settings, are saved as Markdown files in your vault, and include the question, answer options, correct answer, explanation, source card link, review time, and FSRS state.
 
 Generated tests appear in the Tests mode of the review list. Correct answers are scheduled as Good; wrong answers are scheduled as Again and return according to the FSRS schedule.
+
+Use **Fix with AI** on a test to describe the result you want. MemMaster sends the source card, current test, and your instruction to the selected provider, then replaces the question, options, answer, and explanation while preserving the test file's frontmatter and FSRS review state. All AI operations use the selected provider; MemMaster does not automatically fall back to another provider.
+
+## Local AI
+
+MemMaster supports OpenAI-compatible servers running on the same computer, another device on your local network, in Docker, or behind a reverse proxy. To configure one:
+
+1. Start an OpenAI-compatible server and load a model.
+2. Open **Settings → MemMaster → AI** and select **Local AI**.
+3. Enter the API base URL, for example `http://127.0.0.1:11434/v1`, and the model name.
+4. Optionally use **Load models** to get suggestions from the server, add a Bearer API key if the endpoint requires one, and adjust the request timeout.
+5. Click **Test connection**, then enable tests on the **Tests** tab.
+
+The server must support `POST <base URL>/chat/completions`. `GET <base URL>/models` is optional, so you can still enter the model name manually when model listing is unavailable. When Local AI is selected, requests are sent only to the configured endpoint, with no fallback to OpenAI or DeepSeek.
 
 ## Installation
 
@@ -52,11 +68,11 @@ Generated tests appear in the Tests mode of the review list. Correct answers are
 2. Click **Browse** and search for **MemMaster**.
 3. Click **Install**, then **Enable**.
 4. Configure your preferred flashcard source, such as tag or folder, in plugin settings.
-5. To use AI tests, enable tests in settings, choose OpenAI or DeepSeek, add your API key, and select a tests folder.
+5. To use AI tests, enable tests on the **Tests** tab, select a tests folder, then configure OpenAI, DeepSeek, or Local AI on the **AI** tab.
 
 ## Privacy
 
-MemMaster stores review metadata, generated tests, and plugin settings in your Obsidian vault. Flashcard review is local-only. When you generate AI tests, the source card content is sent to your selected provider, OpenAI or DeepSeek, using the API key stored in your local plugin settings.
+MemMaster stores review metadata, generated tests, and plugin settings in your Obsidian vault. Flashcard review is local-only. AI generation and editing send the source card and the context needed for the operation to the selected provider. For OpenAI and DeepSeek, requests use the API key stored in your local plugin settings. For Local AI, requests are sent only to the base URL you configure; the optional API key is included only when provided.
 
 ## Usage
 
@@ -64,6 +80,8 @@ MemMaster stores review metadata, generated tests, and plugin settings in your O
 |---------|-------------|
 | `Open Review List View` | Open the review panel |
 | `Make current document a flashcard` | Convert current note to flashcard |
+| `Create flashcard from selection` | Create and open a new flashcard from selected editor text |
 | `Clear MemMaster metadata from current document` | Remove all `memmaster-*` frontmatter fields from the current note |
 | `Mark current card as Again/Hard/Good/Easy` | Rate card recall |
 | `Generate test` button | Generate AI tests from the current flashcard |
+| `Fix with AI` button | Revise a generated test from a natural-language instruction |

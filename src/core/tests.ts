@@ -136,6 +136,37 @@ export function buildTestContent(
 	].join('\n');
 }
 
+export function replaceTestDataInContent(content: string, test: MemMasterTestData): string {
+	const blockRegex = new RegExp('```' + TEST_CODE_BLOCK_LANGUAGE + '\\s*\\n[\\s\\S]*?\\n```');
+	const frontmatterMatch = content.match(/^---\n[\s\S]*?\n---/);
+	const bodyStart = frontmatterMatch?.[0].length ?? 0;
+	const frontmatter = content.slice(0, bodyStart);
+	let body = content.slice(bodyStart);
+
+	if (!blockRegex.test(body)) {
+		throw new Error('The test data block could not be found');
+	}
+
+	const testJson = JSON.stringify({
+		options: test.options,
+		correctOptionId: test.correctOptionId,
+		explanation: test.explanation,
+	}, null, 2);
+	const replacementBlock = '```' + TEST_CODE_BLOCK_LANGUAGE + '\n' + testJson + '\n```';
+	body = body.replace(blockRegex, replacementBlock);
+	const headingRegex = /(^|\n)# [^\n]*(?=\n|$)/;
+
+	if (headingRegex.test(body)) {
+		body = body.replace(headingRegex, (_heading, prefix: string) => {
+			return `${prefix}# ${test.question}`;
+		});
+	} else {
+		body = body.replace(replacementBlock, `# ${test.question}\n\n${replacementBlock}`);
+	}
+
+	return frontmatter + body;
+}
+
 export async function isFileTest(plugin: MemMasterPlugin, file: TFile): Promise<boolean> {
 	if (!plugin.settings.testsEnabled) {
 		return false;
