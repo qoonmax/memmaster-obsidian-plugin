@@ -11,42 +11,37 @@ export function showPersistentErrorNotice(
 	closeLabel: string,
 	link?: PersistentErrorNoticeLink
 ): Notice {
-	const fragment = document.createDocumentFragment();
-	const content = document.createElement('div');
-	content.className = 'mm-error-notice-content';
-	content.setAttribute('role', 'alert');
+	const fragment = createFragment();
+	const content = fragment.createDiv({
+		cls: 'mm-error-notice-content',
+		attr: { role: 'alert' },
+	});
 
-	const messageEl = document.createElement('div');
-	messageEl.className = 'mm-error-notice-message';
+	const messageEl = content.createDiv({ cls: 'mm-error-notice-message' });
 
-	const messageText = document.createElement('span');
-	messageText.textContent = message;
-	messageEl.appendChild(messageText);
+	messageEl.createSpan({ text: message });
 
 	if (link) {
-		const linkEl = document.createElement('a');
-		linkEl.className = 'mm-error-notice-link';
-		linkEl.textContent = link.text;
-		linkEl.href = link.href;
+		const linkEl = messageEl.createEl('a', {
+			cls: 'mm-error-notice-link',
+			text: link.text,
+			href: link.href,
+		});
 		linkEl.dataset.href = link.href;
 		linkEl.title = link.href;
 		linkEl.addEventListener('click', (event) => {
 			event.preventDefault();
 			void link.onClick();
 		});
-		messageEl.appendChild(linkEl);
 	}
 
-	content.appendChild(messageEl);
-
-	const closeButton = document.createElement('button');
-	closeButton.className = 'mm-error-notice-close';
-	closeButton.type = 'button';
-	closeButton.setAttribute('aria-label', closeLabel);
+	const closeButton = content.createEl('button', {
+		cls: 'mm-error-notice-close',
+		type: 'button',
+		attr: { 'aria-label': closeLabel },
+	});
 	closeButton.title = closeLabel;
 	setIcon(closeButton, 'x');
-	content.appendChild(closeButton);
-	fragment.appendChild(content);
 
 	const notice = new Notice(fragment, 0);
 	content.closest('.notice')?.classList.add('mm-error-notice');

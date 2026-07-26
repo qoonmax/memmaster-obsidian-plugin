@@ -27,6 +27,7 @@ export default defineConfig([
         activeWindow: "readonly",
         createDiv: "readonly",
         createEl: "readonly",
+        createFragment: "readonly",
         // Node.js globals
         console: "readonly",
         process: "readonly",

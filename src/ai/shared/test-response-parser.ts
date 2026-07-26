@@ -32,7 +32,9 @@ function normalizeGeneratedTest(value: unknown): MemMasterTestData | null {
 	}
 
 	const record = value as Record<string, unknown>;
-	const rawOptions = Array.isArray(record.options) ? record.options : [];
+	const rawOptions: unknown[] = Array.isArray(record.options)
+		? record.options as unknown[]
+		: [];
 	const options = rawOptions.slice(0, 4).flatMap((value, index): TestOption[] => {
 		if (!value || typeof value !== 'object' || Array.isArray(value)) {
 			return [];
@@ -68,7 +70,7 @@ export function parseGeneratedTests(rawJson: string): MemMasterTestData[] {
 	let parsed: unknown;
 
 	try {
-		parsed = JSON.parse(rawJson);
+		parsed = JSON.parse(rawJson) as unknown;
 	} catch (error) {
 		throw new AiProviderError('invalid_response', 'The AI provider returned invalid JSON', error);
 	}

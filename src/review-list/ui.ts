@@ -451,8 +451,13 @@ export default class ReviewListView extends ItemView {
 		const feedbackExplanation = feedback.createEl('p');
 		const nextButton = testCard.createEl('button', {
 			cls: 'mm-test-next-button mm-hidden',
+			attr: { type: 'button' },
+		});
+		nextButton.createSpan({
+			cls: 'mm-test-next-label',
 			text: this.plugin.i18n.t('reviewList.showNextTest'),
 		});
+		nextButton.createSpan({ cls: 'mm-test-next-arrow', text: '→', attr: { 'aria-hidden': 'true' } });
 		nextButton.addEventListener('click', () => {
 			void this.renderContent();
 		});
