@@ -21,6 +21,8 @@ import {
 } from '../ai/local-ai-config';
 import { SYSTEM_PROMPT } from '../ai/shared/test-prompts';
 import { showPersistentErrorNotice } from '../error-notice';
+import { confirmAction } from '../confirm-modal';
+import { resetAllReviewProgress } from '../core/scheduler';
 import {
 	DEEPSEEK_MODEL_OPTIONS,
 	DEFAULT_SETTINGS,
@@ -179,6 +181,17 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 					{
 						name: i18n.t('settings.hotkeysHeading'),
 						desc: i18n.t('settings.hotkeysDesc'),
+					},
+					{
+						type: 'group',
+						heading: i18n.t('settings.dataHeading'),
+						items: [
+							{
+								name: i18n.t('settings.resetProgress.name'),
+								desc: i18n.t('settings.resetProgress.desc'),
+								render: (setting) => this.addResetProgressButton(setting),
+							},
+						],
 					},
 				],
 			},
@@ -861,6 +874,60 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 			.setName(i18n.t('settings.hotkeysHeading'))
 			.setDesc(i18n.t('settings.hotkeysDesc'))
 			.setHeading();
+
+		new Setting(containerEl)
+			.setName(i18n.t('settings.dataHeading'))
+			.setHeading();
+
+		const resetProgressSetting = new Setting(containerEl)
+			.setName(i18n.t('settings.resetProgress.name'))
+			.setDesc(i18n.t('settings.resetProgress.desc'));
+
+		this.addResetProgressButton(resetProgressSetting);
+	}
+
+	private addResetProgressButton(setting: Setting): void {
+		setting.settingEl.addClass('mm-settings-danger-setting');
+		setting.addButton((button) => this.configureResetProgressButton(button));
+	}
+
+	private configureResetProgressButton(button: ButtonComponent): ButtonComponent {
+		const { i18n } = this.plugin;
+
+		return button
+			.setWarning()
+			.setButtonText(i18n.t('settings.resetProgress.action'))
+			.onClick(async () => {
+				const confirmed = await confirmAction(this.app, {
+					title: i18n.t('settings.resetProgress.confirmTitle'),
+					message: i18n.t('settings.resetProgress.confirmMessage'),
+					confirmText: i18n.t('settings.resetProgress.confirmAction'),
+					cancelText: i18n.t('settings.resetProgress.cancel'),
+				});
+
+				if (!confirmed) {
+					return;
+				}
+
+				button.setDisabled(true);
+				button.setButtonText(i18n.t('settings.resetProgress.inProgress'));
+
+				try {
+					const resetCount = await resetAllReviewProgress(this.plugin);
+					new Notice(resetCount > 0
+						? i18n.t('settings.resetProgress.success', { count: resetCount })
+						: i18n.t('settings.resetProgress.empty'));
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error);
+					showPersistentErrorNotice(
+						i18n.t('settings.resetProgress.failed', { message }),
+						i18n.t('notices.dismiss')
+					);
+				} finally {
+					button.setDisabled(false);
+					button.setButtonText(i18n.t('settings.resetProgress.action'));
+				}
+			});
 	}
 
 	private renderCardSettings(containerEl: HTMLElement): void {

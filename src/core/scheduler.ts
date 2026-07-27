@@ -283,6 +283,80 @@ export async function clearAllMemMasterMetadata(plugin: MemMasterPlugin, file: T
     return true;
 }
 
+/**
+ * Strip the MemMaster scheduling keys from a note, exactly like the "clear metadata" command does.
+ * Every other line is preserved as is, so unrelated frontmatter cannot be damaged, and the keys that
+ * link a generated test to its source card are kept so tests stay usable.
+ * Returns null when the note holds no MemMaster scheduling metadata.
+ */
+function removeReviewProgressFromContent(content: string): string | null {
+    const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/);
+
+    if (!frontmatterMatch) {
+        return null;
+    }
+
+    let hasSchedulingMetadata = false;
+
+    const preservedLines = frontmatterMatch[1].split("\n").filter((line) => {
+        const colonIndex = line.indexOf(':');
+        if (colonIndex === -1) {
+            return true;
+        }
+
+        const key = line.substring(0, colonIndex).trim();
+        if (!MEMMASTER_FSRS_KEYS.includes(key)) {
+            return true;
+        }
+
+        hasSchedulingMetadata = true;
+        return false;
+    });
+
+    if (!hasSchedulingMetadata) {
+        return null;
+    }
+
+    while (preservedLines.length > 0 && !preservedLines[preservedLines.length - 1].trim()) {
+        preservedLines.pop();
+    }
+
+    const body = content.slice(frontmatterMatch[0].length);
+
+    if (preservedLines.length === 0) {
+        return body.replace(/^\n+/, '');
+    }
+
+    return `---\n${preservedLines.join("\n")}\n---${body}`;
+}
+
+/**
+ * Remove the spaced repetition progress of every card and test in the vault,
+ * so all of them become due again as if they had never been reviewed.
+ */
+export async function resetAllReviewProgress(plugin: MemMasterPlugin): Promise<number> {
+    let resetCount = 0;
+
+    for (const file of plugin.app.vault.getMarkdownFiles()) {
+        const content = await plugin.app.vault.cachedRead(file);
+        const resetContent = removeReviewProgressFromContent(content);
+
+        if (resetContent === null) {
+            continue;
+        }
+
+        await plugin.app.vault.modify(file, resetContent);
+        resetCount++;
+    }
+
+    if (resetCount > 0) {
+        plugin.events.trigger(PLUGIN_EVENTS.CARD_UPDATED);
+        plugin.events.trigger(PLUGIN_EVENTS.TEST_UPDATED);
+    }
+
+    return resetCount;
+}
+
 export async function resetLegacyReviewMetadataToFsrs(plugin: MemMasterPlugin): Promise<number> {
     const now = new Date();
     let resetCount = 0;
