@@ -146,6 +146,20 @@
     },
     "hotkeysHeading": "Hotkeys settings",
     "hotkeysDesc": "Configure keyboard shortcuts for quick card review. Set hotkeys in Settings > Hotkeys > MemMaster.",
+    "dataHeading": "Data",
+    "resetProgress": {
+      "name": "Reset all review progress",
+      "desc": "Clear MemMaster spaced repetition data from every card and test in the vault. All of them become due again, so you can review the cards and take the tests from scratch. Notes and tests themselves are not deleted.",
+      "action": "Reset progress",
+      "confirmTitle": "Reset all review progress",
+      "confirmMessage": "Reset the review progress of all cards and tests in this vault? Review dates, intervals, and statistics will be lost, and every card and test will become due again. This action cannot be undone.",
+      "confirmAction": "Reset progress",
+      "cancel": "Cancel",
+      "inProgress": "Resetting...",
+      "success": "Review progress reset for {{count}} items.",
+      "empty": "There was no review progress to reset.",
+      "failed": "Could not reset review progress: {{message}}"
+    },
     "support": {
       "title": "Need help?",
       "desc": "If you run into a problem, please ",

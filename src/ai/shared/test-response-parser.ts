@@ -32,16 +32,22 @@ function normalizeGeneratedTest(value: unknown): MemMasterTestData | null {
 	}
 
 	const record = value as Record<string, unknown>;
-	const rawOptions = Array.isArray(record.options) ? record.options : [];
-	const options = rawOptions.slice(0, 4).flatMap((value, index): TestOption[] => {
-		if (!value || typeof value !== 'object' || Array.isArray(value)) {
-			return [];
+	const rawOptions: unknown[] = Array.isArray(record.options)
+		? record.options as unknown[]
+		: [];
+	const limitedOptions = rawOptions.slice(0, 4);
+	const options: TestOption[] = [];
+
+	for (let index = 0; index < limitedOptions.length; index++) {
+		const rawOption = limitedOptions[index];
+		if (!rawOption || typeof rawOption !== 'object' || Array.isArray(rawOption)) {
+			continue;
 		}
 
-		const option = value as Record<string, unknown>;
+		const option = rawOption as Record<string, unknown>;
 		const id = getString(option, 'id').toUpperCase() || String.fromCharCode(65 + index);
-		return [{ id, text: sanitizeGeneratedText(getString(option, 'text')) }];
-	});
+		options.push({ id, text: sanitizeGeneratedText(getString(option, 'text')) });
+	}
 
 	return {
 		question: sanitizeGeneratedQuestion(getString(record, 'question')),
@@ -68,7 +74,7 @@ export function parseGeneratedTests(rawJson: string): MemMasterTestData[] {
 	let parsed: unknown;
 
 	try {
-		parsed = JSON.parse(rawJson);
+		parsed = JSON.parse(rawJson) as unknown;
 	} catch (error) {
 		throw new AiProviderError('invalid_response', 'The AI provider returned invalid JSON', error);
 	}

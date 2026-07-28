@@ -3,6 +3,8 @@ import { createServer } from 'node:http';
 import test from 'node:test';
 import { build } from 'esbuild';
 
+globalThis.window ??= globalThis;
+
 const compiled = await build({
 	stdin: {
 		contents: [

@@ -867,38 +867,64 @@
     color: #F44336;
 }
 
-.mm-test-next-button {
+.mm-test-card button.mm-test-next-button {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.3rem;
     position: relative;
     z-index: 1;
-    width: 100%;
-    margin-top: 1rem;
-    padding: 0.55rem 0.9rem;
-    border: none;
-    border-radius: var(--button-radius);
-    background-color: var(--interactive-accent);
-    color: var(--text-on-accent);
+    width: fit-content;
+    max-width: 100%;
+    min-height: 0;
+    margin: 0 auto 0 0;
+    padding: 0;
+    order: -1;
+    border: 0;
+    background: transparent;
+    color: var(--text-accent);
     font-family: var(--font-interface), serif;
     font-size: var(--font-ui-small);
-    font-weight: var(--input-font-weight);
-    line-height: 1.2;
-    box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--interactive-accent) 35%, transparent),
-        0 3px 10px color-mix(in srgb, var(--interactive-accent) 18%, transparent);
-    cursor: var(--cursor);
-    transition: background-color 0.16s ease, box-shadow 0.16s ease;
+    font-weight: 500;
+    line-height: 1.4;
+    box-shadow: none;
+    cursor: pointer;
+    text-decoration: none;
+    outline: none;
+    transition: color 0.15s ease;
 }
 
-.mm-test-next-button:hover {
-    background-color: var(--interactive-accent-hover);
-    color: var(--text-on-accent);
+.mm-test-card button.mm-test-next-button.mm-hidden {
+    display: none;
 }
 
-.mm-test-next-button:focus-visible {
+.mm-test-next-arrow {
+    transition: transform 0.16s ease;
+}
+
+.mm-test-card button.mm-test-next-button:hover:not(:disabled),
+.mm-test-card button.mm-test-next-button:focus-visible:not(:disabled) {
+    background: transparent;
+    color: var(--text-accent-hover);
+}
+
+.mm-test-card button.mm-test-next-button:hover:not(:disabled) .mm-test-next-label,
+.mm-test-card button.mm-test-next-button:focus-visible:not(:disabled) .mm-test-next-label {
+    text-decoration: underline;
+}
+
+.mm-test-card button.mm-test-next-button:hover:not(:disabled) .mm-test-next-arrow,
+.mm-test-card button.mm-test-next-button:focus-visible:not(:disabled) .mm-test-next-arrow {
+    transform: translateX(3px);
+}
+
+.mm-test-card button.mm-test-next-button:focus-visible {
     outline: 2px solid var(--interactive-accent);
-    outline-offset: 2px;
+    outline-offset: 3px;
+}
+
+.mm-test-card button.mm-test-next-button:disabled {
+    color: var(--text-faint);
+    cursor: default;
 }
 
 .mm-test-actions {
@@ -906,10 +932,17 @@
     z-index: 1;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.25rem;
+    margin-top: 1rem;
+}
+
+.mm-test-actions-secondary {
+    display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 0.45rem 1rem;
-    margin-top: 0.85rem;
 }
 
 .mm-test-card button.mm-test-edit-link,
@@ -933,6 +966,7 @@
     text-decoration: none;
     white-space: normal;
     outline: none;
+    transition: color 0.15s ease;
 }
 
 .mm-test-card button.mm-test-edit-link:hover:not(.is-disabled),
@@ -1018,39 +1052,50 @@
     position: relative;
     z-index: 1;
     margin-top: 1rem;
-    padding: 1rem;
+    padding: 0.85rem 1rem 1rem;
     border: 1px solid var(--background-modifier-border);
     border-radius: 8px;
-    background-color: color-mix(in srgb, var(--background-primary) 82%, var(--interactive-accent) 3%);
+    background-color: var(--background-primary);
 }
 
 .mm-test-edit-label {
     display: block;
     color: var(--text-normal);
     font-family: var(--font-interface), serif;
-    font-size: var(--font-ui-small);
-    font-weight: 650;
-}
-
-.mm-test-edit-description {
-    margin: 0.3rem 0 0.7rem;
-    color: var(--text-muted);
-    font-family: var(--font-interface), serif;
-    font-size: var(--font-ui-smaller);
+    font-size: var(--font-ui-medium);
+    font-weight: 600;
     line-height: 1.4;
 }
 
-.mm-test-edit-textarea {
+.mm-test-edit-description {
+    margin: 0.25rem 0 0.65rem;
+    color: var(--text-muted);
+    font-family: var(--font-interface), serif;
+    font-size: var(--font-ui-small);
+    line-height: 1.4;
+}
+
+.mm-test-card textarea.mm-test-edit-textarea {
     display: block;
     width: 100%;
-    min-height: 7.5rem;
+    min-height: 5.5rem;
     box-sizing: border-box;
     resize: vertical;
-    background-color: var(--background-primary);
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 6px;
+    background-color: var(--background-modifier-form-field);
+    color: var(--text-normal);
+    font-family: var(--font-interface), serif;
+    font-size: var(--font-ui-medium);
     line-height: 1.45;
 }
 
-.mm-test-edit-textarea:focus {
+.mm-test-card textarea.mm-test-edit-textarea::placeholder {
+    color: var(--text-faint);
+}
+
+.mm-test-card textarea.mm-test-edit-textarea:focus {
     border-color: var(--interactive-accent);
     box-shadow: 0 0 0 1px var(--interactive-accent);
 }
@@ -1100,8 +1145,7 @@
 
 .mm-error-notice-link {
     color: var(--link-color);
-    text-decoration-line: underline;
-    text-decoration-thickness: from-font;
+    text-decoration: underline;
     text-underline-offset: 0.15em;
 }
 
@@ -1154,6 +1198,17 @@ button.mm-error-notice-close svg {
     flex-shrink: 0;
 }
 
+.mm-test-edit-buttons button {
+    font-family: var(--font-interface), serif;
+    font-size: var(--font-ui-small);
+    line-height: 1.2;
+    padding: 0.45rem 0.85rem;
+    height: auto;
+    min-height: 0;
+    border-radius: var(--button-radius);
+    box-shadow: none;
+}
+
 .mm-test-edit-submit {
     display: inline-flex;
     align-items: center;
@@ -1184,17 +1239,17 @@ button.mm-error-notice-close svg {
     }
 }
 
-.mm-delete-test-modal.mm-delete-test-modal > h2.mm-delete-test-modal-title {
+.mm-confirm-modal.mm-confirm-modal > h2.mm-confirm-modal-title {
     margin: 0 0 0.5rem;
 }
 
-.mm-delete-test-modal.mm-delete-test-modal > p.mm-delete-test-modal-message {
+.mm-confirm-modal.mm-confirm-modal > p.mm-confirm-modal-message {
     margin: 0;
     color: var(--text-muted);
     line-height: 1.45;
 }
 
-.mm-delete-test-modal-actions {
+.mm-confirm-modal-actions {
     display: flex;
     justify-content: flex-end;
     gap: 0.5rem;
@@ -1519,23 +1574,23 @@ button.mm-error-notice-close svg {
     display: none;
 }
 
-.mm-settings-page .mm-settings-tabs > button.mm-settings-tab {
+.mm-settings-page.mm-settings-page .mm-settings-tabs > button.mm-settings-tab {
     position: relative;
     flex: 0 0 auto;
     min-width: max-content;
     height: auto;
     margin: 0;
     padding: 8px 2px 10px;
-    border: none !important;
+    border: none;
     border-radius: 0;
-    background: transparent !important;
-    box-shadow: none !important;
+    background: transparent;
+    box-shadow: none;
     color: var(--text-muted);
     font-size: var(--font-ui-small);
     font-weight: var(--font-medium, 500);
     line-height: 1.3;
     cursor: pointer;
-    appearance: none !important;
+    appearance: none;
     transform: none;
     transition: color 0.15s ease;
 }
@@ -1553,20 +1608,20 @@ button.mm-error-notice-close svg {
     transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
-.mm-settings-page .mm-settings-tabs > button.mm-settings-tab:hover {
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
+.mm-settings-page.mm-settings-page .mm-settings-tabs > button.mm-settings-tab:hover {
+    border: none;
+    background: transparent;
+    box-shadow: none;
     color: var(--text-normal);
     transform: none;
 }
 
-.mm-settings-page .mm-settings-tabs > button.mm-settings-tab.is-active,
-.mm-settings-page .mm-settings-tabs > button.mm-settings-tab[aria-selected="true"],
-.mm-settings-page .mm-settings-tabs > button.mm-settings-tab.is-active:hover {
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
+.mm-settings-page.mm-settings-page .mm-settings-tabs > button.mm-settings-tab.is-active,
+.mm-settings-page.mm-settings-page .mm-settings-tabs > button.mm-settings-tab[aria-selected="true"],
+.mm-settings-page.mm-settings-page .mm-settings-tabs > button.mm-settings-tab.is-active:hover {
+    border: none;
+    background: transparent;
+    box-shadow: none;
     color: var(--text-normal);
     font-weight: var(--font-semibold);
 }
@@ -1638,6 +1693,15 @@ button.mm-error-notice-close svg {
 .mm-settings-ai-warning-action:hover {
     color: var(--text-on-accent);
     background: var(--interactive-accent-hover);
+}
+
+.mm-settings-danger-setting .setting-item-description {
+    line-height: 1.45;
+}
+
+.mm-settings-danger-setting .setting-item-control button.mod-warning,
+.mm-settings-danger-setting .setting-item-control button.mod-destructive {
+    white-space: nowrap;
 }
 
 .mm-settings-support-footer {

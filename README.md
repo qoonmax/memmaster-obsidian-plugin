@@ -22,6 +22,7 @@ A simple yet powerful spaced repetition plugin that helps you memorize your Obsi
 - **Tests review mode** — answer generated tests in a dedicated review flow with explanations
 - **Markdown test files** — generated tests are saved in your vault and linked to source cards
 - **Character count warning** — helps keep flashcard notes focused and easy to review
+- **Reset all progress** — clear spaced repetition data from every card and test in one click to start over
 - **Keyboard shortcuts** — quick review without leaving the keyboard
 - **Responsive layout** — works better on smaller screens and mobile devices
 - **Multilingual interface** — English and Russian translations

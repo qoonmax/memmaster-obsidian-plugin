@@ -1,4 +1,4 @@
-import {App, ItemView, WorkspaceLeaf, MarkdownView, Modal, Notice, setIcon, TFile} from 'obsidian';
+import {ItemView, WorkspaceLeaf, MarkdownView, Notice, setIcon, TFile} from 'obsidian';
 import MemMasterPlugin from '../main';
 import { getFlashcardsForReview } from '../core/finder';
 import { PLUGIN_EVENTS } from '../core/events';
@@ -6,6 +6,7 @@ import { getTestsForReview, TestMetadata } from '../core/tests';
 import { updateTestMetadata } from '../core/scheduler';
 import { editTestWithAi, isAiProviderConfigured } from '../core/test-generator';
 import { showPersistentErrorNotice } from '../error-notice';
+import { confirmAction } from '../confirm-modal';
 
 type ReviewMode = 'cards' | 'tests';
 type SortOrder = 'oldest-first' | 'newest-first';
@@ -449,22 +450,27 @@ export default class ReviewListView extends ItemView {
 		const feedback = testCard.createDiv({ cls: 'mm-test-feedback mm-hidden' });
 		const feedbackTitle = feedback.createEl('strong');
 		const feedbackExplanation = feedback.createEl('p');
-		const nextButton = testCard.createEl('button', {
+		const actions = testCard.createDiv({ cls: 'mm-test-actions' });
+		const secondaryActions = actions.createDiv({ cls: 'mm-test-actions-secondary' });
+		const nextButton = actions.createEl('button', {
 			cls: 'mm-test-next-button mm-hidden',
+			attr: { type: 'button' },
+		});
+		nextButton.createSpan({
+			cls: 'mm-test-next-label',
 			text: this.plugin.i18n.t('reviewList.showNextTest'),
 		});
+		nextButton.createSpan({ cls: 'mm-test-next-arrow', text: '→', attr: { 'aria-hidden': 'true' } });
 		nextButton.addEventListener('click', () => {
 			void this.renderContent();
 		});
-
-		const actions = testCard.createDiv({ cls: 'mm-test-actions' });
 		const editorId = `mm-test-edit-${this.renderRequestId}`;
 		const editorInputId = `${editorId}-input`;
 		const missingProviderHintId = `${editorId}-missing-provider`;
 		const canUseAi = isAiProviderConfigured(this.plugin);
 		const editActionLabel = this.plugin.i18n.t('reviewList.editTestWithAi');
 		const missingProviderHint = this.plugin.i18n.t('reviewList.editTestProviderNotConfigured');
-		const editAction = actions.createEl('button', {
+		const editAction = secondaryActions.createEl('button', {
 			cls: `mm-test-edit-link${canUseAi ? '' : ' is-disabled'}`,
 			text: editActionLabel,
 			attr: {
@@ -479,13 +485,13 @@ export default class ReviewListView extends ItemView {
 			},
 		});
 		if (!canUseAi) {
-			actions.createSpan({
+			secondaryActions.createSpan({
 				cls: 'mm-screen-reader-only',
 				text: missingProviderHint,
 				attr: { id: missingProviderHintId },
 			});
 		}
-		const deleteAction = actions.createEl('a', {
+		const deleteAction = secondaryActions.createEl('a', {
 			cls: 'mm-test-delete-link',
 			text: this.plugin.i18n.t('reviewList.deleteTest'),
 			attr: {
@@ -684,13 +690,12 @@ export default class ReviewListView extends ItemView {
 
 	private async deleteTest(metadata: TestMetadata, deleteAction: HTMLAnchorElement): Promise<void> {
 		const testName = this.getFileNameFromPath(metadata.file.path);
-		const shouldDelete = await new DeleteTestConfirmModal(
-			this.app,
-			this.plugin.i18n.t('reviewList.deleteTestConfirmTitle'),
-			this.plugin.i18n.t('reviewList.deleteTestConfirm', { name: testName }),
-			this.plugin.i18n.t('reviewList.deleteTest'),
-			this.plugin.i18n.t('reviewList.cancelDeleteTest')
-		).openAndGetResult();
+		const shouldDelete = await confirmAction(this.app, {
+			title: this.plugin.i18n.t('reviewList.deleteTestConfirmTitle'),
+			message: this.plugin.i18n.t('reviewList.deleteTestConfirm', { name: testName }),
+			confirmText: this.plugin.i18n.t('reviewList.deleteTest'),
+			cancelText: this.plugin.i18n.t('reviewList.cancelDeleteTest'),
+		});
 
 		if (!shouldDelete) {
 			return;
@@ -861,77 +866,5 @@ export default class ReviewListView extends ItemView {
 		}
 		this.containerEl.empty();
 		await Promise.resolve();
-	}
-}
-
-class DeleteTestConfirmModal extends Modal {
-	private readonly title: string;
-	private readonly message: string;
-	private readonly confirmText: string;
-	private readonly cancelText: string;
-	private resolveResult: ((confirmed: boolean) => void) | null = null;
-	private hasResolved = false;
-
-	constructor(app: App, title: string, message: string, confirmText: string, cancelText: string) {
-		super(app);
-		this.title = title;
-		this.message = message;
-		this.confirmText = confirmText;
-		this.cancelText = cancelText;
-	}
-
-	openAndGetResult(): Promise<boolean> {
-		return new Promise((resolve) => {
-			this.resolveResult = resolve;
-			this.open();
-		});
-	}
-
-	onOpen(): void {
-		const { contentEl } = this;
-		contentEl.empty();
-		contentEl.addClass('mm-delete-test-modal');
-		contentEl.createEl('h2', {
-			cls: 'mm-delete-test-modal-title',
-			text: this.title,
-		});
-		contentEl.createEl('p', {
-			cls: 'mm-delete-test-modal-message',
-			text: this.message,
-		});
-
-		const actions = contentEl.createDiv({ cls: 'mm-delete-test-modal-actions' });
-		const cancelButton = actions.createEl('button', {
-			text: this.cancelText,
-			attr: { type: 'button' },
-		});
-		const confirmButton = actions.createEl('button', {
-			cls: 'mod-warning',
-			text: this.confirmText,
-			attr: { type: 'button' },
-		});
-
-		cancelButton.addEventListener('click', () => {
-			this.resolveWithResult(false);
-			this.close();
-		});
-		confirmButton.addEventListener('click', () => {
-			this.resolveWithResult(true);
-			this.close();
-		});
-	}
-
-	onClose(): void {
-		this.contentEl.empty();
-		this.resolveWithResult(false);
-	}
-
-	private resolveWithResult(confirmed: boolean): void {
-		if (this.hasResolved) {
-			return;
-		}
-
-		this.hasResolved = true;
-		this.resolveResult?.(confirmed);
 	}
 }

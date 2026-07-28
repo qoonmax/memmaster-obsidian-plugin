@@ -34,13 +34,13 @@ export async function executeAiRequest(
 		throw new AiProviderError('request_cancelled', 'The AI request was cancelled');
 	}
 
-	let timeoutId: ReturnType<typeof setTimeout> | undefined;
+	let timeoutId: number | undefined;
 	let abortHandler: (() => void) | undefined;
 	const racers: Array<Promise<AiHttpResponse>> = [Promise.resolve().then(() => executor(request))];
 
 	if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
 		racers.push(new Promise<AiHttpResponse>((_resolve, reject) => {
-			timeoutId = setTimeout(() => {
+			timeoutId = window.setTimeout(() => {
 				reject(new AiProviderError('request_timeout', 'The AI provider request timed out'));
 			}, timeoutMs);
 		}));
@@ -63,7 +63,7 @@ export async function executeAiRequest(
 		throw new AiProviderError('connection_failed', getTransportErrorMessage(error), error);
 	} finally {
 		if (timeoutId !== undefined) {
-			clearTimeout(timeoutId);
+			window.clearTimeout(timeoutId);
 		}
 		if (signal && abortHandler) {
 			signal.removeEventListener('abort', abortHandler);
@@ -169,21 +169,25 @@ export function parseModelsResponse(response: AiHttpResponse, providerName: stri
 		throw new AiProviderError('invalid_response', `${providerName} returned an invalid models response`);
 	}
 
-	return data.flatMap((item): AiModel[] => {
+	const models: AiModel[] = [];
+
+	for (const item of data as unknown[]) {
 		if (!item || typeof item !== 'object' || Array.isArray(item)) {
-			return [];
+			continue;
 		}
 
 		const record = item as Record<string, unknown>;
 		if (typeof record.id !== 'string' || !record.id.trim()) {
-			return [];
+			continue;
 		}
 
-		return [{
+		models.push({
 			id: record.id.trim(),
 			...(typeof record.name === 'string' && record.name.trim() ? { name: record.name.trim() } : {}),
-		}];
-	});
+		});
+	}
+
+	return models;
 }
 
 export function createJsonHeaders(apiKey: string): Record<string, string> {
