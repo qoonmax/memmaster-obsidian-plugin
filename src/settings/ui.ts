@@ -5,6 +5,7 @@ import {
 	Modal,
 	Notice,
 	PluginSettingTab,
+	requireApiVersion,
 	Setting,
 	setIcon,
 	TFolder,
@@ -893,7 +894,7 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 
 	private applyDestructiveStyle(button: ButtonComponent): void {
 		// setDestructive() is only available since Obsidian 1.13.0, older versions get the same styling manually.
-		if (typeof button.setDestructive === 'function') {
+		if (requireApiVersion('1.13.0')) {
 			button.setDestructive();
 			return;
 		}
