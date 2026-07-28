@@ -35,15 +35,19 @@ function normalizeGeneratedTest(value: unknown): MemMasterTestData | null {
 	const rawOptions: unknown[] = Array.isArray(record.options)
 		? record.options as unknown[]
 		: [];
-	const options = rawOptions.slice(0, 4).flatMap((value, index): TestOption[] => {
-		if (!value || typeof value !== 'object' || Array.isArray(value)) {
-			return [];
+	const limitedOptions = rawOptions.slice(0, 4);
+	const options: TestOption[] = [];
+
+	for (let index = 0; index < limitedOptions.length; index++) {
+		const rawOption = limitedOptions[index];
+		if (!rawOption || typeof rawOption !== 'object' || Array.isArray(rawOption)) {
+			continue;
 		}
 
-		const option = value as Record<string, unknown>;
+		const option = rawOption as Record<string, unknown>;
 		const id = getString(option, 'id').toUpperCase() || String.fromCharCode(65 + index);
-		return [{ id, text: sanitizeGeneratedText(getString(option, 'text')) }];
-	});
+		options.push({ id, text: sanitizeGeneratedText(getString(option, 'text')) });
+	}
 
 	return {
 		question: sanitizeGeneratedQuestion(getString(record, 'question')),

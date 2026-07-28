@@ -1699,7 +1699,8 @@ button.mm-error-notice-close svg {
     line-height: 1.45;
 }
 
-.mm-settings-danger-setting .setting-item-control button.mod-warning {
+.mm-settings-danger-setting .setting-item-control button.mod-warning,
+.mm-settings-danger-setting .setting-item-control button.mod-destructive {
     white-space: nowrap;
 }
 

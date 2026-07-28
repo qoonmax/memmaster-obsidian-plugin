@@ -891,11 +891,22 @@ export default class MemMasterPluginSettingTab extends PluginSettingTab {
 		setting.addButton((button) => this.configureResetProgressButton(button));
 	}
 
+	private applyDestructiveStyle(button: ButtonComponent): void {
+		// setDestructive() is only available since Obsidian 1.13.0, older versions get the same styling manually.
+		if (typeof button.setDestructive === 'function') {
+			button.setDestructive();
+			return;
+		}
+
+		button.buttonEl.addClass('mod-warning');
+	}
+
 	private configureResetProgressButton(button: ButtonComponent): ButtonComponent {
 		const { i18n } = this.plugin;
 
+		this.applyDestructiveStyle(button);
+
 		return button
-			.setWarning()
 			.setButtonText(i18n.t('settings.resetProgress.action'))
 			.onClick(async () => {
 				const confirmed = await confirmAction(this.app, {

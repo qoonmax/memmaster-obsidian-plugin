@@ -169,21 +169,25 @@ export function parseModelsResponse(response: AiHttpResponse, providerName: stri
 		throw new AiProviderError('invalid_response', `${providerName} returned an invalid models response`);
 	}
 
-	return (data as unknown[]).flatMap((item): AiModel[] => {
+	const models: AiModel[] = [];
+
+	for (const item of data as unknown[]) {
 		if (!item || typeof item !== 'object' || Array.isArray(item)) {
-			return [];
+			continue;
 		}
 
 		const record = item as Record<string, unknown>;
 		if (typeof record.id !== 'string' || !record.id.trim()) {
-			return [];
+			continue;
 		}
 
-		return [{
+		models.push({
 			id: record.id.trim(),
 			...(typeof record.name === 'string' && record.name.trim() ? { name: record.name.trim() } : {}),
-		}];
-	});
+		});
+	}
+
+	return models;
 }
 
 export function createJsonHeaders(apiKey: string): Record<string, string> {
